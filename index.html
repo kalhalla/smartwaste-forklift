@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0E1620">
+<title>SmartWaste — Skip Shift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #0E1620;
+    --bg-mid: #1A2530;
+    --bg-panel: #232F3B;
+
+    --hi-vis: #FFD60A;
+    --bre-green: #5BAA46;
+
+    --skip-inert:        #6B6E73;
+    --skip-plasterboard: #E8E2D0;
+    --skip-hazardous:    #D8362A;
+    --skip-metal:        #2E7CD6;
+    --skip-mixed:        #E89B1A;
+
+    --score-correct: #4ADE80;
+    --score-wrong:   #FF3B30;
+
+    --text-primary:   #FFFFFF;
+    --text-secondary: #9CA8B4;
+    --text-muted:     #5A6675;
+
+    --safety-stripe: repeating-linear-gradient(45deg, #FFD60A 0 12px, #0E1620 12px 24px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-deep);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas { display: block; touch-action: none; }
+
+  /* ─── HUD ─── */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(env(safe-area-inset-top, 12px), 12px) 14px 10px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+    background: linear-gradient(to bottom, rgba(14,22,32,0.92), rgba(14,22,32,0.55) 70%, transparent);
+    border-bottom: 2px solid var(--hi-vis);
+  }
+  #hud::after {
+    content:''; position:absolute; left:0; right:0; bottom:-2px; height:2px;
+    background: var(--safety-stripe); opacity: 0.85;
+  }
+  .hud-cell { display: flex; flex-direction: column; gap: 2px; }
+  .hud-cell.center { align-items: center; }
+  .hud-cell.right  { align-items: flex-end; }
+  .hud-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--text-muted);
+  }
+  .hud-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700; font-size: 22px; line-height: 1;
+    color: var(--text-primary);
+    transition: color 0.2s, transform 0.15s;
+  }
+  .hud-value.timer  { color: var(--hi-vis); }
+  .hud-value.urgent { color: var(--score-wrong); animation: timer-flash 1s ease-in-out infinite; }
+  .hud-value.flash-positive { color: var(--score-correct); transform: scale(1.12); }
+  .hud-value.flash-negative { color: var(--score-wrong);   transform: scale(1.12); }
+  @keyframes timer-flash { 0%,100% { transform: scale(1);} 50% { transform: scale(1.08);} }
+
+  /* ─── Carrying chip ─── */
+  #carrying {
+    position: fixed; bottom: max(env(safe-area-inset-bottom, 14px), 14px); left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-deep);
+    color: var(--text-secondary);
+    padding: 10px 18px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 2px solid var(--hi-vis);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase;
+    pointer-events: none; z-index: 10;
+    transition: border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  #carrying.has { border-left-color: var(--hi-vis); color: var(--hi-vis); }
+
+  /* ─── Flash text ─── */
+  #flash {
+    position: fixed; top: 38%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 20;
+    opacity: 0; text-align: center;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.7);
+  }
+  #flashMain {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(40px, 11vw, 64px);
+    font-weight: 900; letter-spacing: 0.02em; line-height: 1;
+    text-transform: uppercase;
+  }
+  #flashSub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; opacity: 0.95; margin-top: 8px;
+    letter-spacing: 0.1em; color: #fff; font-weight: 500;
+  }
+  #flash.show { animation: flashAnim 0.85s cubic-bezier(.16,.7,.27,1.04); }
+  @keyframes flashAnim {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+    18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+    35%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -90%) scale(1.0); }
+  }
+
+  /* ─── Screens ─── */
+  .screen {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, rgba(255, 214, 10, 0.05), transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, rgba(46, 124, 214, 0.08), transparent 60%),
+      var(--bg-mid);
+    display: flex; flex-direction: column; justify-content: center; align-items: stretch;
+    padding: 24px; z-index: 100;
+    overflow-y: auto;
+  }
+  .screen-inner {
+    max-width: 380px;
+    margin: auto;
+    width: 100%;
+  }
+
+  /* ─── Brand strip (top of screens) ─── */
+  .brand-strip {
+    background: var(--bg-deep);
+    margin: -24px -24px 24px -24px;
+    padding: max(env(safe-area-inset-top, 14px), 14px) 18px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .sw-logo { height: 16px; width: auto; display: block; }
+  .brand-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; color: var(--text-muted); letter-spacing: 0.08em;
+  }
+
+  /* ─── Title screen ─── */
+  .title-h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900; font-size: clamp(48px, 13vw, 72px);
+    line-height: 0.92; letter-spacing: -0.005em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .title-h1 .accent { color: var(--hi-vis); }
+  .title-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 18px;
+  }
+  .lede {
+    font-size: 14px; line-height: 1.55;
+    color: var(--text-secondary); margin-bottom: 22px;
+  }
+
+  /* ─── Skip key ─── */
+  .skip-key {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    margin-bottom: 24px;
+  }
+  .skip-key div {
+    background: var(--bg-deep);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-left: 3px solid var(--c, var(--hi-vis));
+    padding: 9px 12px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  /* ─── Buttons ─── */
+  button.btn-primary {
+    background: var(--hi-vis); color: var(--bg-deep);
+    border: none; padding: 16px 22px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800; font-size: 22px; letter-spacing: 0.06em; text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer; width: 100%;
+    transition: transform 0.12s, box-shadow 0.12s;
+    box-shadow: 0 4px 16px rgba(255,214,10,0.25);
+  }
+  button.btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 8px rgba(255,214,10,0.25); }
+  button.btn-secondary {
+    background: transparent; color: var(--text-secondary);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 14px 20px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer; width: 100%;
+  }
+
+  /* ─── End screen ─── */
+  .end-h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900; font-size: clamp(40px, 11vw, 60px);
+    line-height: 0.95; letter-spacing: 0.005em; text-transform: uppercase;
+    color: var(--hi-vis);
+    margin-bottom: 6px;
+  }
+  .end-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 22px;
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 24px; }
+  .stat {
+    background: var(--bg-deep);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-left: 2px solid var(--hi-vis);
+    padding: 12px;
+  }
+  .stat .num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800; font-size: 28px; line-height: 1;
+    color: var(--hi-vis);
+  }
+  .stat .lbl {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 9px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-muted); margin-top: 4px;
+  }
+  .end-buttons { display: flex; gap: 8px; }
+  .end-buttons .btn-primary, .end-buttons .btn-secondary { flex: 1; }
+  .footer-line {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; color: var(--text-muted); text-align: center;
+    letter-spacing: 0.04em; margin-top: 16px;
+  }
+
+  /* ─── Percentile line under the score number ─── */
+  .percentile {
+    font-size: 13px; color: var(--text-secondary);
+    margin: -8px 0 22px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    line-height: 1.5;
+  }
+  .percentile strong {
+    color: var(--text-primary);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ─── Leaderboard ─── */
+  .leaderboard-block {
+    background: var(--bg-deep);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-top: 2px solid var(--hi-vis);
+    border-radius: 4px;
+    padding: 14px 14px 10px;
+    margin-bottom: 14px;
+  }
+  .lb-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .lb-heading {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800; font-size: 13px; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .lb-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px; letter-spacing: 0.04em; color: var(--text-muted);
+  }
+  .lb-hook {
+    font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+    padding: 9px 12px;
+    background: rgba(255, 214, 10, 0.08);
+    border-left: 2px solid var(--hi-vis);
+    margin-bottom: 10px;
+    border-radius: 2px;
+  }
+  .lb-hook strong { color: var(--hi-vis); font-weight: 600; }
+  .lb-rows { display: flex; flex-direction: column; }
+  .lb-row {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center; gap: 8px;
+    padding: 7px 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 12px;
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-muted); font-size: 11px; text-align: right;
+  }
+  .lb-name strong {
+    color: var(--text-primary);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+  }
+  .lb-name .company {
+    color: var(--text-muted); font-size: 10px; margin-left: 4px;
+  }
+  .lb-score {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700; font-size: 12px; color: var(--text-primary);
+  }
+  .lb-row.is-player {
+    background: rgba(255, 214, 10, 0.12);
+    margin: 0 -8px;
+    padding: 7px 14px;
+    border-left: 3px solid var(--hi-vis);
+    border-bottom-color: rgba(255, 214, 10, 0.25);
+  }
+  .lb-row.is-player .lb-rank { color: var(--hi-vis); font-weight: 700; }
+  .lb-row.is-player .lb-name strong { color: var(--hi-vis); font-weight: 700; }
+  .lb-row.is-player .lb-score { color: var(--hi-vis); }
+
+  /* ─── Email capture ─── */
+  .email-block {
+    background: var(--bg-deep);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-top: 2px solid var(--hi-vis);
+    border-radius: 4px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .email-block .heading {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800; font-size: 13px; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .email-block .pitch {
+    font-size: 12px; line-height: 1.5;
+    color: var(--text-secondary); margin-bottom: 12px;
+  }
+  .email-block ul { list-style: none; margin-bottom: 12px; }
+  .email-block li {
+    font-size: 11px; line-height: 1.4;
+    color: var(--text-secondary);
+    padding-left: 14px; position: relative;
+    margin-bottom: 4px;
+  }
+  .email-block li::before {
+    content: '✓'; position: absolute; left: 0;
+    color: var(--score-correct); font-weight: 700;
+  }
+  .email-form { display: flex; gap: 6px; }
+  .email-form input {
+    flex: 1;
+    background: var(--bg-mid);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-primary);
+    padding: 12px 14px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    border-radius: 4px;
+    outline: none;
+  }
+  .email-form input:focus { border-color: var(--hi-vis); }
+  .email-form button {
+    background: var(--hi-vis);
+    color: var(--bg-deep);
+    border: none;
+    padding: 0 16px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800; font-size: 13px; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .email-block .skip-link {
+    display: block;
+    text-align: center;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .email-block .skip-link:hover { color: var(--text-secondary); }
+  .email-confirm {
+    text-align: center;
+    padding: 8px 0;
+    font-size: 12px; line-height: 1.5;
+    color: var(--score-correct);
+    display: none;
+  }
+  .email-confirm.visible { display: block; }
+
+  .hidden { display: none !important; }
+
+  /* ─── Reusable SVG defs ─── */
+  .sw-defs { position: absolute; width: 0; height: 0; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- Reusable SmartWaste wordmark + skip-key colors -->
+<svg class="sw-defs" aria-hidden="true">
+  <symbol id="sw-wordmark" viewBox="0 0 1000 144.06">
+    <path fill="currentColor" d="m1,97.96h27.34c1.93,16.56,11.36,23.11,31,23.11,14.25,0,26.77-5.01,26.77-17.72,0-13.48-13.09-16.17-34.08-20.99-24.65-5.58-47.18-12.13-47.18-40.82C4.85,14.39,27,.34,57.61.34s51.03,15.21,53.15,42.94h-26.77c-1.54-13.86-12.32-20.8-26.57-20.8-15.02,0-24.84,6.35-24.84,16.17,0,11.17,9.63,14.44,30.04,18.87,28.31,6.16,51.41,12.9,51.41,42.55,0,27.92-22.53,43.52-53.53,43.52-37.36,0-58.54-16.56-59.5-45.64Z"/>
+    <path fill="currentColor" d="m128.66,41.74h25.22v13.29h.58c5.39-9.05,15.02-15.98,28.69-15.98,12.52,0,22.53,6.93,27.34,17.33h.38c6.74-10.78,17.14-17.33,29.65-17.33,20.8,0,32.54,13.48,32.54,35.05v66.43h-26.19v-62c0-11.17-5.58-16.94-15.21-16.94-10.98,0-17.72,8.47-17.72,21.57v57.38h-26.19v-62c0-11.17-5.58-16.94-15.21-16.94-10.59,0-17.72,8.47-17.72,21.57v57.38h-26.19V41.74Z"/>
+    <path fill="currentColor" d="m348.37,129.54h-.39c-5.01,7.51-12.13,13.29-29.08,13.29-20.22,0-34.47-10.59-34.47-30.23,0-21.76,17.72-28.69,39.67-31.77,16.37-2.31,23.88-3.66,23.88-11.17s-5.58-11.75-16.56-11.75c-12.32,0-18.29,4.43-19.06,13.86h-23.3c.77-17.33,13.67-32.54,42.55-32.54s41.59,13.29,41.59,36.39v50.26c0,7.51,1.16,11.94,3.47,13.67v.96h-25.23c-1.54-1.93-2.5-6.55-3.08-10.98Zm.19-23.88v-14.83c-4.62,2.7-11.75,4.24-18.29,5.78-13.67,3.08-20.41,6.16-20.41,15.4s6.16,12.52,15.4,12.52c15.02,0,23.3-9.24,23.3-18.87Z"/>
+    <path fill="currentColor" d="m414.99,57.53h.58c5.97-11.17,12.71-16.94,24.26-16.94,2.89,0,4.62.19,6.16.77v22.91h-.58c-17.14-1.73-29.46,7.32-29.46,28.11v48.14h-26.19V41.74h25.23v15.79Z"/>
+    <path fill="currentColor" d="m452.53,41.74h13.67V10.93h25.61v30.81h16.94v17.33h-16.94v52.38c0,7.32,4.04,9.82,9.82,9.82,3.27,0,7.7-.19,7.7-.19v19.26s-5.97.38-16.37.38c-12.71,0-26.77-5.01-26.77-23.68v-57.96h-13.67v-17.33Z"/>
+    <path fill="currentColor" d="m516.07,2.84h13.29l23.88,92.81c2.7,10.21,6.35,27.15,6.35,27.15h.39s3.85-16.56,6.55-26.38l25.22-93.58h13.86l25.22,93.39c2.5,9.82,6.35,26.57,6.35,26.57h.39s3.85-16.94,6.35-27.15l24.07-92.81h12.9l-37.36,137.68h-13.09l-26.19-100.32c-2.5-8.66-5.39-22.34-5.39-22.34h-.39s-2.89,13.48-5.2,22.34l-26.96,100.32h-13.67L516.07,2.84Z"/>
+    <path fill="currentColor" d="m678.97,115.1c0-23.68,18.49-28.5,41.01-31.19,19.64-2.31,26.77-3.47,26.77-13.48v-1.93c0-13.48-8.47-20.03-23.88-20.03-17.72,0-26.96,7.32-27.92,22.14h-11.75c1.35-19.26,14.06-31.77,39.67-31.77,21.76,0,35.24,9.05,35.24,30.81v54.11c0,5.97,2.31,8.47,6.55,8.66,1.35,0,2.7-.39,4.43-.77h.58v8.67c-1.73.77-4.24,1.54-8.09,1.54-8.66,0-14.06-4.43-14.63-14.06v-2.12h-.58c-5.58,7.89-15.79,17.14-34.85,17.14s-32.54-9.24-32.54-27.73Zm67.97-10.59v-17.91c-6.35,3.47-16.17,5.2-25.8,6.55-16.75,2.31-29.65,4.81-29.65,21.95,0,13.86,10.4,18.1,22.14,18.1,21.76,0,33.31-15.02,33.31-28.69Z"/>
+    <path fill="currentColor" d="m773.32,109.52h12.13c1.73,16.75,13.29,23.49,29.27,23.49s25.22-7.7,25.22-19.26-6.16-14.63-26.57-19.26c-20.22-4.62-36.39-9.44-36.39-28.69,0-16.56,14.25-26.96,34.66-26.96,23.68,0,34.66,11.94,36.97,29.46h-11.94c-1.35-12.9-10.21-19.64-25.03-19.64s-22.72,7.32-22.72,16.56c0,11.36,9.44,14.06,28.5,18.49,20.03,4.24,34.47,9.24,34.47,29.85,0,17.72-14.25,29.65-37.36,29.65-26.57,0-40.05-14.44-41.21-33.7Z"/>
+    <path fill="currentColor" d="m871.91,123.38V50.79h-15.02v-9.82h15.02V10.35h11.94v30.62h18.49v9.82h-18.49v70.67c0,7.12,3.27,9.44,9.63,9.44,2.7,0,6.16-.77,7.89-1.54h.58v10.21c-3.27,1.16-6.74,1.73-10.98,1.73-11.36,0-19.06-5.2-19.06-17.91Z"/>
+    <path fill="currentColor" d="m910.81,90.84c0-29.85,17.91-52.18,45.44-52.18,31.96,0,42.94,26.38,42.75,54.3h-75.87c.58,22.34,11.36,39.86,34.08,39.86,16.56,0,25.23-8.86,29.08-22.34h11.55c-4.24,19.64-18.29,32.54-40.63,32.54-29.85,0-46.41-22.34-46.41-52.18Zm75.67-7.32c-.58-19.64-9.82-35.05-30.23-35.05s-30.81,15.21-32.93,35.05h63.16Z"/>
+  </symbol>
+</svg>
+
+<div id="hud">
+  <div class="hud-cell">
+    <div class="hud-label">Score</div>
+    <div class="hud-value" id="score">0</div>
+  </div>
+  <div class="hud-cell center">
+    <div class="hud-label">Time</div>
+    <div class="hud-value timer" id="timer">60</div>
+  </div>
+  <div class="hud-cell right">
+    <div class="hud-label">Streak</div>
+    <div class="hud-value" id="streak">0</div>
+  </div>
+</div>
+<div id="carrying">Tap a crate to lift</div>
+<div id="flash"><div id="flashMain"></div><div id="flashSub"></div></div>
+
+<!-- ─── TITLE SCREEN ─── -->
+<div id="title" class="screen">
+  <div class="screen-inner">
+    <div class="brand-strip">
+      <svg class="sw-logo" style="color:#fff;" aria-label="SmartWaste"><use href="#sw-wordmark"/></svg>
+      <div class="brand-meta">SHIFT · v0.1</div>
+    </div>
+    <h1 class="title-h1">Sort the<br>site<span class="accent">.</span></h1>
+    <div class="title-tag">Forklift × five skips × sixty seconds</div>
+    <p class="lede">Drive the forklift. Tap a crate to lift it. Tap the right skip to drop it in. The site clears in sixty seconds — what doesn't get sorted goes to mixed and costs you.</p>
+    <div class="skip-key">
+      <div style="--c: var(--skip-inert);">Inert</div>
+      <div style="--c: var(--skip-plasterboard);">Plasterboard</div>
+      <div style="--c: var(--skip-hazardous);">Hazardous</div>
+      <div style="--c: var(--skip-metal);">Metal</div>
+      <div style="--c: var(--skip-mixed); grid-column: span 2;">Mixed</div>
+    </div>
+    <button class="btn-primary" onclick="startGame()">Start shift</button>
+    <div class="footer-line">prototype · scoring illustrative</div>
+  </div>
+</div>
+
+<!-- ─── END SCREEN ─── -->
+<div id="endscreen" class="screen hidden">
+  <div class="screen-inner">
+    <div class="brand-strip">
+      <svg class="sw-logo" style="color:#fff;" aria-label="SmartWaste"><use href="#sw-wordmark"/></svg>
+      <div class="brand-meta">SHIFT · v0.1</div>
+    </div>
+    <h1 class="end-h1" id="endTitle">Time</h1>
+    <div class="end-sub" id="endSub">Site cleared</div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="endScore">0</div><div class="lbl">Sorted</div></div>
+      <div class="stat"><div class="num" id="endWrong">0</div><div class="lbl">Wrong</div></div>
+      <div class="stat"><div class="num" id="endAccuracy">0%</div><div class="lbl">Accuracy</div></div>
+    </div>
+    <div class="percentile" id="endPercentile">You sorted better than <strong>—</strong> of shifters today.</div>
+
+    <div class="leaderboard-block">
+      <div class="lb-header">
+        <div class="lb-heading">Today's top shifters</div>
+        <div class="lb-tag" id="lbDate">Illustrative · seeded daily</div>
+      </div>
+      <div class="lb-hook" id="lbHook"></div>
+      <div class="lb-rows" id="lbRows"></div>
+    </div>
+
+    <div class="email-block" id="emailBlock">
+      <div class="heading">Get the SmartWaste benchmark</div>
+      <div class="pitch">A one-page reference covering the five UK skip streams, segregation rules, and a quick cost calculator for your next project.</div>
+      <ul>
+        <li>UK skip segregation rules + legal references</li>
+        <li>Mixed vs. segregated cost delta calculator</li>
+        <li>Aggregate score positioning for your role</li>
+      </ul>
+      <div class="email-form" id="emailForm">
+        <input type="email" id="emailInput" placeholder="you@firm.co.uk" autocomplete="email" />
+        <button id="emailSubmit">Send</button>
+      </div>
+      <div class="email-confirm" id="emailConfirm">Thanks — we'll be in touch within a working day.</div>
+      <a class="skip-link" id="emailSkip">Maybe later</a>
+    </div>
+
+    <div class="end-buttons">
+      <button class="btn-secondary" onclick="restart()">Quit</button>
+      <button class="btn-primary" onclick="restart()">Another shift</button>
+    </div>
+    <div class="footer-line">prototype · scoring illustrative</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// =============================================================
+// SKIP SHIFT — Three.js forklift waste sorting game
+// =============================================================
+
+// ---- CATEGORIES & ITEMS (canonical SmartWaste streams) ----
+const CATEGORIES = {
+  INERT:        { color: 0x6B6E73, label: 'INERT',        items: ['Concrete','Brick','Soil','Hardcore'] },
+  PLASTERBOARD: { color: 0xE8E2D0, label: 'PLASTERBOARD', items: ['Plasterboard','PB Offcut'] },
+  HAZARDOUS:    { color: 0xD8362A, label: 'HAZARDOUS',    items: ['Paint Can','Fluoro Tube','Asbestos','Oil Drum'] },
+  METAL:        { color: 0x2E7CD6, label: 'METAL',        items: ['Rebar','Copper Pipe','Steel Beam','Wire Coil'] },
+  MIXED:        { color: 0xE89B1A, label: 'MIXED',        items: ['Timber','Cardboard','Pallet','Plywood'] },
+};
+const CAT_KEYS = Object.keys(CATEGORIES);
+// dark text on light skip face
+const CAT_TEXT_BLACK = { PLASTERBOARD: true, MIXED: true };
+
+// ---- THREE BASICS ----
+const scene = new THREE.Scene();
+// Industrial dusk — aligns with SmartWaste dark UI without going pitch black
+scene.background = new THREE.Color(0x3d4d5e);
+scene.fog = new THREE.Fog(0x3d4d5e, 30, 75);
+
+const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+function updateCameraForAspect() {
+  const aspect = innerWidth / innerHeight;
+  if (aspect < 0.7) {
+    camera.fov = 60;
+    camera.position.set(0, 24, 19);
+  } else if (aspect < 1.2) {
+    camera.fov = 54;
+    camera.position.set(0, 18, 20);
+  } else {
+    camera.fov = 46;
+    camera.position.set(0, 13, 21);
+  }
+  camera.aspect = aspect;
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+}
+updateCameraForAspect();
+
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  updateCameraForAspect();
+});
+
+// ---- LIGHTING ----
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+scene.add(new THREE.HemisphereLight(0x6a8198, 0x2a2620, 0.45));
+const sun = new THREE.DirectionalLight(0xffd9a8, 1.05);
+sun.position.set(8, 20, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
+sun.shadow.camera.top = 18;   sun.shadow.camera.bottom = -18;
+sun.shadow.camera.near = 1;   sun.shadow.camera.far = 45;
+sun.shadow.bias = -0.001;
+scene.add(sun);
+
+// ---- GROUND with concrete texture ----
+function concreteTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#6e6e6e'; ctx.fillRect(0,0,256,256);
+  for (let i = 0; i < 1800; i++) {
+    const x = Math.random()*256, y = Math.random()*256;
+    const v = 70 + Math.floor(Math.random()*60);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(x, y, 1+Math.random()*2, 1+Math.random()*2);
+  }
+  ctx.strokeStyle = 'rgba(35,35,35,0.6)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, 128); ctx.lineTo(256, 128); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(128, 256); ctx.stroke();
+  // small stains
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = `rgba(40,30,20,${0.05 + Math.random()*0.08})`;
+    const r = 6 + Math.random()*16;
+    ctx.beginPath(); ctx.arc(Math.random()*256, Math.random()*256, r, 0, Math.PI*2); ctx.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8, 6);
+  return t;
+}
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 60),
+  new THREE.MeshLambertMaterial({ color: 0xffffff, map: concreteTexture() })
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+ground.userData.type = 'ground';
+scene.add(ground);
+
+// ---- DEPOSIT ZONE (yellow hatched) ----
+function makeZoneTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0,0,256,256);
+  ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 32;
+  for (let i = -256; i < 512; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i+256, 256); ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+const zoneTex = makeZoneTex();
+zoneTex.wrapS = zoneTex.wrapT = THREE.RepeatWrapping;
+zoneTex.repeat.set(2.2, 1);
+const zone = new THREE.Mesh(
+  new THREE.PlaneGeometry(16, 7),
+  new THREE.MeshBasicMaterial({ map: zoneTex, transparent: true, opacity: 0.5 })
+);
+zone.rotation.x = -Math.PI/2;
+zone.position.set(0, 0.02, 7);
+scene.add(zone);
+
+// ---- LABEL TEXTURE HELPER ----
+function labelTexture(text, bg, fg='#fff', sub) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,512,128);
+  ctx.fillStyle = fg;
+  const fontSize = sub ? 56 : 64;
+  ctx.font = `800 ${fontSize}px 'Barlow Condensed', -apple-system, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, sub ? 50 : 64);
+  if (sub) {
+    ctx.font = '600 22px "IBM Plex Mono", monospace';
+    ctx.fillText(sub, 256, 100);
+  }
+  ctx.strokeStyle = fg; ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 496, 112);
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  return t;
+}
+
+// Bigger, square-ish texture for crate faces — readable on phones
+function crateFaceTexture(text, bg, fg='#fff') {
+  const W = 512, H = 384;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // border
+  ctx.strokeStyle = fg; ctx.lineWidth = 12;
+  ctx.strokeRect(12, 12, W-24, H-24);
+  // wrap on space if present
+  const parts = text.split(' ');
+  if (parts.length >= 2) {
+    ctx.font = `800 130px 'Barlow Condensed', -apple-system, sans-serif`;
+    ctx.fillText(parts[0], W/2, H/2 - 70);
+    ctx.fillText(parts.slice(1).join(' '), W/2, H/2 + 70);
+  } else {
+    ctx.font = `800 170px 'Barlow Condensed', -apple-system, sans-serif`;
+    ctx.fillText(text, W/2, H/2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  return t;
+}
+
+// ---- SKIPS ----
+const skips = [];
+function createSkip(catKey, x) {
+  const cat = CATEGORIES[catKey];
+  const group = new THREE.Group();
+  const w = 3.6, d = 3.0, h = 2.0;
+  const wallMat = new THREE.MeshLambertMaterial({ color: cat.color });
+  const baseMat = new THREE.MeshLambertMaterial({ color: cat.color });
+  baseMat.color.multiplyScalar(0.7);
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d), baseMat);
+  base.position.y = 0.15;
+  base.castShadow = base.receiveShadow = true;
+  group.add(base);
+
+  const wallT = 0.18;
+  const labelTex = labelTexture(cat.label, '#'+cat.color.toString(16).padStart(6,'0'), CAT_TEXT_BLACK[catKey] ? '#000' : '#fff');
+  const frontMat = new THREE.MeshLambertMaterial({ map: labelTex });
+  const front = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), frontMat);
+  front.position.set(0, h/2 + 0.3, d/2 - wallT/2);
+  front.castShadow = front.receiveShadow = true;
+  group.add(front);
+
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), wallMat);
+  back.position.set(0, h/2 + 0.3, -d/2 + wallT/2);
+  back.castShadow = back.receiveShadow = true;
+  group.add(back);
+
+  const left = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d), wallMat);
+  left.position.set(-w/2 + wallT/2, h/2 + 0.3, 0);
+  left.castShadow = left.receiveShadow = true;
+  group.add(left);
+
+  const right = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d), wallMat);
+  right.position.set(w/2 - wallT/2, h/2 + 0.3, 0);
+  right.castShadow = right.receiveShadow = true;
+  group.add(right);
+
+  // hooks
+  const hookMat = new THREE.MeshLambertMaterial({ color: 0x222 });
+  [[-w/2+0.4, d/2-0.25],[w/2-0.4, d/2-0.25],[-w/2+0.4, -d/2+0.25],[w/2-0.4, -d/2+0.25]].forEach(([hx,hz]) => {
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 12), hookMat);
+    hook.position.set(hx, h + 0.32, hz);
+    hook.rotation.x = Math.PI/2;
+    group.add(hook);
+  });
+
+  // big invisible click target (full skip volume + a bit)
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(w*1.05, h*1.6, d*1.1),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.position.y = h/2 + 0.3;
+  click.userData.type = 'skip';
+  click.userData.category = catKey;
+  group.add(click);
+
+  group.position.set(x, 0, -8);
+  scene.add(group);
+
+  return {
+    group,
+    category: catKey,
+    position: group.position.clone(),
+    dropPos: new THREE.Vector3(x, 0, -8 + d/2 + 1.6),
+    insideTop: new THREE.Vector3(x, h + 0.5, -8),
+    _frontMat: frontMat,
+    _labelArgs: [cat.label, '#'+cat.color.toString(16).padStart(6,'0'), CAT_TEXT_BLACK[catKey] ? '#000' : '#fff'],
+  };
+}
+
+// 5 skips in a single row — width 3.6, gap 0.4 → centered at -8, -4, 0, 4, 8
+const SKIP_X = [-8, -4, 0, 4, 8];
+CAT_KEYS.forEach((k, i) => skips.push(createSkip(k, SKIP_X[i])));
+
+// Once Barlow Condensed loads, regenerate skip label textures so they match the brand font
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    skips.forEach(s => {
+      const oldMap = s._frontMat.map;
+      s._frontMat.map = labelTexture(...s._labelArgs);
+      s._frontMat.needsUpdate = true;
+      if (oldMap) oldMap.dispose();
+    });
+  });
+}
+
+// ---- FORKLIFT ----
+function createForklift() {
+  const g = new THREE.Group();
+  const orange = new THREE.MeshLambertMaterial({ color: 0xe67e22 });
+  const darkO  = new THREE.MeshLambertMaterial({ color: 0xd35400 });
+  const black  = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+  const glass  = new THREE.MeshLambertMaterial({ color: 0x2c3e50, transparent: true, opacity: 0.55 });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 2.2), orange);
+  chassis.position.y = 0.5; chassis.castShadow = true; g.add(chassis);
+
+  const cw = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 0.6), orange);
+  cw.position.set(0, 0.55, -0.9); cw.castShadow = true; g.add(cw);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 0.9), orange);
+  cab.position.set(0, 1.2, -0.3); cab.castShadow = true; g.add(cab);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 1.1), black);
+  roof.position.set(0, 1.7, -0.3); roof.castShadow = true; g.add(roof);
+
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.55, 0.05), glass);
+  screen.position.set(0, 1.32, 0.18); g.add(screen);
+
+  // mast (taller — needs to contain high-lift travel)
+  const mastBack = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.7, 0.12), black);
+  mastBack.position.set(0, 1.45, 1.0); mastBack.castShadow = true; g.add(mastBack);
+  const mastL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.7, 0.18), black);
+  mastL.position.set(-0.5, 1.45, 1.06); mastL.castShadow = true; g.add(mastL);
+  const mastR = mastL.clone(); mastR.position.x = 0.5; g.add(mastR);
+
+  // Fork carriage (this group lifts up/down)
+  const forksGroup = new THREE.Group();
+  const forkBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.6, 0.08), darkO);
+  forkBack.position.set(0, 0.4, 1.06);
+  forkBack.castShadow = true; forksGroup.add(forkBack);
+  const forkL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.4), darkO);
+  forkL.position.set(-0.28, 0.15, 1.78); forkL.castShadow = true; forksGroup.add(forkL);
+  const forkR = forkL.clone(); forkR.position.x = 0.28; forksGroup.add(forkR);
+  g.add(forksGroup);
+
+  // wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.26, 16);
+  const wheelMat = black;
+  [[-0.7, 0.32, 0.7],[0.7, 0.32, 0.7],[-0.7, 0.32, -0.7],[0.7, 0.32, -0.7]].forEach(p => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(...p);
+    w.rotation.z = Math.PI/2;
+    w.castShadow = true;
+    g.add(w);
+  });
+
+  // amber beacon
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xf39c12 })
+  );
+  beacon.position.set(0, 1.88, -0.3); g.add(beacon);
+
+  // headlight blocks
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xffeebb });
+  const hL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.06), headMat);
+  hL.position.set(-0.45, 0.65, 1.1); g.add(hL);
+  const hR = hL.clone(); hR.position.x = 0.45; g.add(hR);
+
+  return { group: g, forksGroup, beacon };
+}
+const forklift = createForklift();
+scene.add(forklift.group);
+forklift.group.position.set(0, 0, 3);
+forklift.heading = Math.PI;          // facing -z (toward skips)
+forklift.group.rotation.y = Math.PI;
+forklift.cmd = null;
+forklift.target = null;
+forklift.carrying = null;
+forklift.state = 'IDLE';              // IDLE | MOVING | PICKING | DROPPING
+forklift.animT = 0;
+
+// ---- SET DRESSING ----
+function addCone(x, z) {
+  const g = new THREE.Group();
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 12), new THREE.MeshLambertMaterial({ color: 0xe67e22 }));
+  c.position.y = 0.4; c.castShadow = true; g.add(c);
+  for (let i = 0; i < 2; i++) {
+    const s = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.21 - i*0.03, 0.23 - i*0.03, 0.06, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    s.position.y = 0.3 + i * 0.18; g.add(s);
+  }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.55), new THREE.MeshLambertMaterial({ color: 0x2c3e50 }));
+  base.position.y = 0.025; base.castShadow = true; g.add(base);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+[[-9, 4],[9, 4],[-9, 7],[9, 7],[-9, 10.5],[9, 10.5],[-5, 10.5],[5, 10.5],[0, 10.5]].forEach(([x,z]) => addCone(x,z));
+
+function addBarrier(x, z, w, color = 0xe74c3c) {
+  const g = new THREE.Group();
+  const postMat = new THREE.MeshLambertMaterial({ color: 0x222 });
+  const post1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), postMat);
+  post1.position.set(-w/2, 0.45, 0); post1.castShadow = true;
+  const post2 = post1.clone(); post2.position.x = w/2;
+  g.add(post1); g.add(post2);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, 0.08), new THREE.MeshLambertMaterial({ color }));
+  bar.position.y = 0.7; bar.castShadow = true; g.add(bar);
+  const bar2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.08, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  bar2.position.set(0, 0.7, 0.045); g.add(bar2);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+addBarrier(-13, 0, 7, 0xe74c3c);
+addBarrier(13, 0, 7, 0xe74c3c);
+addBarrier(-13, -8, 7, 0xe74c3c);
+addBarrier(13, -8, 7, 0xe74c3c);
+
+// background warehouses
+function addWarehouse(x, z, w, h, d, color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+  body.position.y = h/2; body.castShadow = body.receiveShadow = true; g.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.25, d + 0.3), new THREE.MeshLambertMaterial({ color: 0x444 }));
+  roof.position.y = h + 0.12; g.add(roof);
+  // some windows
+  const winMat = new THREE.MeshBasicMaterial({ color: 0x9bcef0 });
+  for (let i = 0; i < 3; i++) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(w*0.18, h*0.25, 0.05), winMat);
+    win.position.set((-w*0.3) + i*(w*0.3), h*0.55, d/2 + 0.03);
+    g.add(win);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+addWarehouse(-22, -18, 12, 5, 8, 0x95a5a6);
+addWarehouse(22, -18, 11, 4.5, 7, 0x7f8c8d);
+addWarehouse(0, -25, 18, 7, 6, 0x95a5a6);
+
+// ---- BOXES (the crates being sorted) ----
+const boxes = [];
+const BOX_SIZE = 1.4;
+
+function createBox(catKey, itemLabel) {
+  const cat = CATEGORIES[catKey];
+  const g = new THREE.Group();
+
+  const crateMat = new THREE.MeshLambertMaterial({ color: 0xb07a48 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(BOX_SIZE, BOX_SIZE, BOX_SIZE), crateMat);
+  body.castShadow = body.receiveShadow = true;
+  g.add(body);
+
+  // wood plank lines
+  const plankMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
+  for (let i = 0; i < 2; i++) {
+    const y = -BOX_SIZE/2 + 0.18 + i * 0.42;
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(BOX_SIZE + 0.01, 0.04, BOX_SIZE + 0.01), plankMat);
+    plank.position.y = y;
+    g.add(plank);
+  }
+
+  // top label sticker — bigger, covers most of top face
+  const topTex = crateFaceTexture(itemLabel, '#fafafa', '#000');
+  const topMat = new THREE.MeshLambertMaterial({ map: topTex });
+  const topLabel = new THREE.Mesh(new THREE.PlaneGeometry(BOX_SIZE*0.88, BOX_SIZE*0.66), topMat);
+  topLabel.rotation.x = -Math.PI/2;
+  topLabel.position.y = BOX_SIZE/2 + 0.005;
+  g.add(topLabel);
+
+  // colored full-face label on each side (matches target skip)
+  const stripeColor = '#'+cat.color.toString(16).padStart(6,'0');
+  const sideTex = crateFaceTexture(itemLabel, stripeColor, CAT_TEXT_BLACK[catKey] ? '#000' : '#fff');
+  const sideMat = new THREE.MeshLambertMaterial({ map: sideTex });
+  const sideStripe = (rotY) => {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(BOX_SIZE*0.92, BOX_SIZE*0.72), sideMat);
+    s.rotation.y = rotY;
+    return s;
+  };
+  const s1 = sideStripe(0);     s1.position.set(0, 0, BOX_SIZE/2 + 0.005); g.add(s1);
+  const s2 = sideStripe(Math.PI); s2.position.set(0, 0, -BOX_SIZE/2 - 0.005); g.add(s2);
+  const s3 = sideStripe(-Math.PI/2); s3.position.set(BOX_SIZE/2 + 0.005, 0, 0); g.add(s3);
+  const s4 = sideStripe(Math.PI/2);  s4.position.set(-BOX_SIZE/2 - 0.005, 0, 0); g.add(s4);
+
+  // body is the click target
+  body.userData.type = 'box';
+  const wrapper = {
+    group: g,
+    body,
+    category: catKey,
+    label: itemLabel,
+    pickedUp: false,
+    dropping: true,        // animates from sky on spawn
+  };
+  body.userData.boxRef = wrapper;
+  return wrapper;
+}
+
+// ---- BOX SPAWNING ----
+const DEPOSIT_X = [-6.5, 6.5];
+const DEPOSIT_Z = [4, 10];
+const MAX_BOXES = 5;
+
+function trySpawnBox() {
+  if (!gameRunning) return;
+  if (boxes.filter(b => !b.pickedUp).length >= MAX_BOXES) return;
+  const catKey = CAT_KEYS[Math.floor(Math.random() * CAT_KEYS.length)];
+  const item = CATEGORIES[catKey].items[Math.floor(Math.random() * CATEGORIES[catKey].items.length)];
+
+  let pos = null;
+  for (let i = 0; i < 14; i++) {
+    const x = DEPOSIT_X[0] + Math.random() * (DEPOSIT_X[1] - DEPOSIT_X[0]);
+    const z = DEPOSIT_Z[0] + Math.random() * (DEPOSIT_Z[1] - DEPOSIT_Z[0]);
+    let ok = true;
+    for (const b of boxes) {
+      if (b.pickedUp) continue;
+      const dx = b.group.position.x - x, dz = b.group.position.z - z;
+      if (dx*dx + dz*dz < 4.2) { ok = false; break; }
+    }
+    const fdx = forklift.group.position.x - x, fdz = forklift.group.position.z - z;
+    if (fdx*fdx + fdz*fdz < 4) ok = false;
+    if (ok) { pos = { x, z }; break; }
+  }
+  if (!pos) return;
+
+  const b = createBox(catKey, item);
+  b.group.position.set(pos.x, 5, pos.z);
+  scene.add(b.group);
+  boxes.push(b);
+}
+
+// ---- TAP MARKER ----
+const tapMarkers = [];
+function showTapMarker(x, z) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.1, 0.45, 32),
+    new THREE.MeshBasicMaterial({ color: 0xf1c40f, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI/2;
+  ring.position.set(x, 0.05, z);
+  ring.userData.life = 0.55;
+  scene.add(ring);
+  tapMarkers.push(ring);
+}
+function updateTapMarkers(dt) {
+  for (let i = tapMarkers.length - 1; i >= 0; i--) {
+    const m = tapMarkers[i];
+    m.userData.life -= dt;
+    const u = 1 - (m.userData.life / 0.55);
+    m.scale.setScalar(1 + u * 2.4);
+    m.material.opacity = (1 - u) * 0.85;
+    if (m.userData.life <= 0) {
+      scene.remove(m); m.geometry.dispose(); m.material.dispose();
+      tapMarkers.splice(i, 1);
+    }
+  }
+}
+
+// ---- INPUT ----
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+function onPointerDown(e) {
+  if (!gameRunning) return;
+  ensureAudio();
+  const rect = renderer.domElement.getBoundingClientRect();
+  const cx = e.clientX, cy = e.clientY;
+  pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  // Check skips and boxes first
+  const targets = [];
+  scene.traverse(obj => {
+    if (obj.userData && (obj.userData.type === 'skip' || obj.userData.type === 'box')) {
+      targets.push(obj);
+    }
+  });
+  const hit = raycaster.intersectObjects(targets, false)[0];
+  if (hit) {
+    if (hit.object.userData.type === 'skip') {
+      const skipCat = hit.object.userData.category;
+      const skip = skips.find(s => s.category === skipCat);
+      forklift.cmd = { type: 'GOTO_SKIP', skip };
+      soundTap();
+      return;
+    }
+    if (hit.object.userData.type === 'box') {
+      const box = hit.object.userData.boxRef;
+      if (box && !box.pickedUp && !box.dropping && !forklift.carrying) {
+        forklift.cmd = { type: 'GOTO_BOX', box };
+        soundTap();
+        return;
+      }
+      // fall through to ground-style move
+      const point = hit.point.clone(); point.y = 0;
+      point.x = Math.max(-12, Math.min(12, point.x));
+      point.z = Math.max(-5, Math.min(11, point.z));
+      forklift.cmd = { type: 'GOTO_POINT', point };
+      showTapMarker(point.x, point.z);
+      soundTap();
+      return;
+    }
+  }
+
+  // Ground click
+  const groundHit = raycaster.intersectObject(ground, false)[0];
+  if (groundHit) {
+    const point = groundHit.point.clone(); point.y = 0;
+    point.x = Math.max(-12, Math.min(12, point.x));
+    point.z = Math.max(-5, Math.min(11, point.z));
+    forklift.cmd = { type: 'GOTO_POINT', point };
+    showTapMarker(point.x, point.z);
+    soundTap();
+  }
+}
+renderer.domElement.addEventListener('pointerdown', onPointerDown);
+
+// ---- AUDIO ----
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function beep(freq, dur, type='sine', vol=0.15, when=0) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.value = vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  const t0 = audioCtx.currentTime + when;
+  o.start(t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.stop(t0 + dur + 0.05);
+}
+function soundTap()     { beep(1200, 0.04, 'triangle', 0.05); }
+function soundPickup()  { beep(600, 0.08, 'triangle', 0.12); beep(900, 0.08, 'triangle', 0.12, 0.06); }
+function soundCorrect() { beep(660, 0.1, 'sine', 0.18); beep(880, 0.12, 'sine', 0.18, 0.08); beep(1100, 0.18, 'sine', 0.18, 0.18); }
+function soundWrong()   { beep(180, 0.32, 'sawtooth', 0.18); beep(140, 0.32, 'sawtooth', 0.14, 0.05); }
+
+// ---- FORKLIFT MOVEMENT ----
+const FORK_SPEED = 7.8;
+const FORK_TURN  = 5.5;
+
+function updateForklift(dt) {
+  // resolve incoming command
+  if (forklift.cmd && forklift.state !== 'PICKING' && forklift.state !== 'DROPPING') {
+    const c = forklift.cmd;
+    if (c.type === 'GOTO_BOX' && c.box && !c.box.pickedUp) {
+      const off = new THREE.Vector3().subVectors(forklift.group.position, c.box.group.position);
+      off.y = 0; off.normalize().multiplyScalar(1.55);
+      forklift.target = {
+        type: 'BOX',
+        pos: c.box.group.position.clone().setY(0).add(off),
+        boxRef: c.box,
+        faceTarget: c.box.group.position.clone().setY(0)
+      };
+      forklift.state = 'MOVING';
+    } else if (c.type === 'GOTO_SKIP') {
+      forklift.target = {
+        type: 'SKIP',
+        pos: c.skip.dropPos.clone(),
+        skipRef: c.skip,
+        faceTarget: c.skip.position.clone()
+      };
+      forklift.state = 'MOVING';
+    } else if (c.type === 'GOTO_POINT') {
+      forklift.target = { type: 'POINT', pos: c.point.clone() };
+      forklift.state = 'MOVING';
+    }
+    forklift.cmd = null;
+  }
+
+  if (forklift.state === 'MOVING' && forklift.target) {
+    const t = forklift.target;
+    const pos = forklift.group.position;
+    const toTarget = new THREE.Vector3().subVectors(t.pos, pos);
+    toTarget.y = 0;
+    const dist = toTarget.length();
+
+    const faceP = t.faceTarget || t.pos;
+    let desired;
+    if (dist > 0.6) desired = Math.atan2(toTarget.x, toTarget.z);
+    else            desired = Math.atan2(faceP.x - pos.x, faceP.z - pos.z);
+
+    let dh = desired - forklift.heading;
+    while (dh > Math.PI)  dh -= Math.PI * 2;
+    while (dh < -Math.PI) dh += Math.PI * 2;
+    const turnStep = FORK_TURN * dt;
+    if (Math.abs(dh) < turnStep) forklift.heading = desired;
+    else forklift.heading += Math.sign(dh) * turnStep;
+    forklift.group.rotation.y = forklift.heading;
+
+    const aligned = Math.abs(dh) < 0.6;
+    if (aligned && dist > 0.05) {
+      const step = Math.min(FORK_SPEED * dt, dist);
+      pos.x += Math.sin(forklift.heading) * step;
+      pos.z += Math.cos(forklift.heading) * step;
+    }
+
+    if (dist < 0.42) {
+      if (t.type === 'BOX' && !forklift.carrying && t.boxRef && !t.boxRef.pickedUp) {
+        forklift.state = 'PICKING';
+        forklift.animT = 0;
+        forklift.pickTarget = t.boxRef;
+      } else if (t.type === 'SKIP' && forklift.carrying) {
+        forklift.state = 'DROPPING';
+        forklift.animT = 0;
+        forklift.dropSkip = t.skipRef;
+      } else {
+        forklift.state = 'IDLE';
+      }
+    }
+  }
+
+  // Beacon: spin only while moving or working
+  const beaconActive = forklift.state !== 'IDLE';
+  forklift.beacon.material.color.setHSL(
+    0.1,
+    1,
+    beaconActive ? 0.5 + 0.35*Math.sin(performance.now()*0.012) : 0.45
+  );
+
+  if (forklift.state === 'PICKING') {
+    forklift.animT += dt;
+    const ENGAGE_T = 0.18;
+    const LIFT_T = 0.45;
+
+    // First frame: parent box to forksGroup, capture starting local position so we can lerp it onto the forks
+    if (!forklift.engageStart && forklift.pickTarget && !forklift.pickTarget.pickedUp) {
+      const b = forklift.pickTarget;
+      const wp = new THREE.Vector3();
+      b.group.getWorldPosition(wp);
+      forklift.forksGroup.add(b.group);
+      forklift.forksGroup.worldToLocal(wp);
+      b.group.position.copy(wp);
+      b.group.rotation.set(0, 0, 0);
+      b.pickedUp = true;
+      forklift.carrying = b;
+      forklift.engageStart = wp.clone();
+      soundPickup();
+    }
+
+    if (forklift.animT < ENGAGE_T) {
+      // ENGAGE: box settles onto forks while forks remain at ground
+      const u = forklift.animT / ENGAGE_T;
+      const e = forklift.engageStart;
+      const b = forklift.carrying;
+      if (b && e) {
+        b.group.position.set(
+          THREE.MathUtils.lerp(e.x, 0,    u),
+          THREE.MathUtils.lerp(e.y, 0.89, u),
+          THREE.MathUtils.lerp(e.z, 1.78, u)
+        );
+      }
+    } else if (forklift.animT < ENGAGE_T + LIFT_T) {
+      // LIFT: forks rise from 0 to 0.55, box rides locked to forks
+      const u = (forklift.animT - ENGAGE_T) / LIFT_T;
+      forklift.forksGroup.position.y = u * 0.55;
+      if (forklift.carrying) forklift.carrying.group.position.set(0, 0.89, 1.78);
+    } else {
+      forklift.forksGroup.position.y = 0.55;
+      if (forklift.carrying) forklift.carrying.group.position.set(0, 0.89, 1.78);
+      forklift.engageStart = null;
+      forklift.pickTarget = null;
+      forklift.state = 'IDLE';
+    }
+  }
+
+  if (forklift.state === 'DROPPING') {
+    forklift.animT += dt;
+    const RAISE_T = 0.55;
+    const HOLD_T  = 0.08;
+    const LOWER_T = 0.45;
+    const HIGH_Y  = 2.2;
+
+    if (forklift.animT < RAISE_T) {
+      // RAISE_HIGH: forks lift from 0.55 to HIGH_Y, box rides above the skip wall
+      const u = forklift.animT / RAISE_T;
+      forklift.forksGroup.position.y = 0.55 + u * (HIGH_Y - 0.55);
+      if (forklift.carrying) forklift.carrying.group.position.set(0, 0.89, 1.78);
+    } else if (forklift.animT < RAISE_T + HOLD_T) {
+      // brief pause at the top before tipping the load
+      forklift.forksGroup.position.y = HIGH_Y;
+    } else if (!forklift.tumbleStarted) {
+      // TUMBLE: detach box, give it physics so it tips off the forks into the skip
+      forklift.tumbleStarted = true;
+      const b = forklift.carrying;
+      const skip = forklift.dropSkip;
+      if (b && skip) {
+        const wp = new THREE.Vector3();
+        b.group.getWorldPosition(wp);
+        forklift.forksGroup.remove(b.group);
+        scene.add(b.group);
+        b.group.position.copy(wp);
+
+        // forward direction (forklift faces the skip — push the box that way as it tips)
+        const fwdX = Math.sin(forklift.heading);
+        const fwdZ = Math.cos(forklift.heading);
+        const sgn = () => (Math.random() < 0.5 ? -1 : 1);
+        b.tumble = {
+          vel: new THREE.Vector3(fwdX * 1.4 + (Math.random()-0.5)*0.3, 1.1, fwdZ * 1.4 + (Math.random()-0.5)*0.3),
+          angVel: new THREE.Vector3(
+            (3 + Math.random() * 5) * sgn(),
+            (Math.random() * 3) * sgn(),
+            (3 + Math.random() * 5) * sgn()
+          ),
+          t: 0,
+          floorY: 0.45 + Math.random() * 0.2
+        };
+
+        const correct = b.category === skip.category;
+        if (correct) {
+          score++;
+          streak++;
+          if (streak > bestStreak) bestStreak = streak;
+          flashHud(scoreEl, 'good');
+          if (streak >= 3) flashHud(streakEl, 'good');
+          showFlash('SORTED', `${b.label} → ${CATEGORIES[skip.category].label}`, '#4ADE80');
+          soundCorrect();
+        } else {
+          wrong++;
+          streak = 0;
+          score = Math.max(0, score - 1);
+          flashHud(scoreEl, 'bad');
+          showFlash('WRONG SKIP', `${b.label} belongs in ${CATEGORIES[b.category].label}`, '#FF3B30');
+          soundWrong();
+        }
+        updateHUD();
+      }
+      forklift.carrying = null;
+    } else if (forklift.animT < RAISE_T + HOLD_T + LOWER_T) {
+      // LOWER: forks return to ground while box is tumbling separately in scene
+      const u = (forklift.animT - RAISE_T - HOLD_T) / LOWER_T;
+      forklift.forksGroup.position.y = HIGH_Y * (1 - u);
+    } else {
+      forklift.forksGroup.position.y = 0;
+      forklift.tumbleStarted = false;
+      forklift.dropSkip = null;
+      forklift.state = 'IDLE';
+    }
+  }
+}
+
+// ---- BOXES UPDATE (drop-in spawn anim + drop-into-skip anim) ----
+function updateBoxes(dt) {
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i];
+    if (b.dropping) {
+      b.group.position.y = Math.max(BOX_SIZE/2, b.group.position.y - 18 * dt);
+      if (b.group.position.y <= BOX_SIZE/2) {
+        b.group.position.y = BOX_SIZE/2;
+        b.dropping = false;
+      }
+    }
+    if (b.tumble) {
+      b.tumble.t += dt;
+      // gravity
+      b.tumble.vel.y -= 12 * dt;
+      // integrate position
+      b.group.position.x += b.tumble.vel.x * dt;
+      b.group.position.y += b.tumble.vel.y * dt;
+      b.group.position.z += b.tumble.vel.z * dt;
+      // integrate rotation
+      b.group.rotation.x += b.tumble.angVel.x * dt;
+      b.group.rotation.y += b.tumble.angVel.y * dt;
+      b.group.rotation.z += b.tumble.angVel.z * dt;
+      // fade as it descends into the skip
+      const floorY = b.tumble.floorY;
+      const fadeBand = 0.7;
+      if (b.group.position.y < floorY + fadeBand) {
+        const f = Math.max(0, (b.group.position.y - floorY) / fadeBand);
+        b.group.scale.setScalar(Math.max(0.05, f));
+      }
+      // remove when it sinks below floor or after timeout
+      if (b.group.position.y < floorY || b.tumble.t > 1.5) {
+        scene.remove(b.group);
+        b.group.traverse(o => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) {
+            if (o.material.map) o.material.map.dispose();
+            o.material.dispose();
+          }
+        });
+        boxes.splice(i, 1);
+      }
+    }
+  }
+}
+
+// ---- HUD / GAME STATE ----
+let score = 0, wrong = 0, streak = 0, bestStreak = 0;
+let timeLeft = 60;
+let gameRunning = false;
+let lastSpawn = 0;
+
+const scoreEl  = document.getElementById('score');
+const timerEl  = document.getElementById('timer');
+const streakEl = document.getElementById('streak');
+const carryEl  = document.getElementById('carrying');
+const flashEl  = document.getElementById('flash');
+const flashMain = document.getElementById('flashMain');
+const flashSub  = document.getElementById('flashSub');
+
+function updateHUD() {
+  scoreEl.textContent  = String(score).padStart(2,'0');
+  streakEl.textContent = String(streak).padStart(2,'0');
+  const t = Math.max(0, Math.ceil(timeLeft));
+  timerEl.textContent = String(t).padStart(2,'0');
+  if (t <= 10 && gameRunning) timerEl.classList.add('urgent');
+  else timerEl.classList.remove('urgent');
+  if (forklift.carrying) {
+    carryEl.textContent = 'Carrying · ' + forklift.carrying.label;
+    carryEl.classList.add('has');
+  } else {
+    carryEl.textContent = 'Tap a crate to lift';
+    carryEl.classList.remove('has');
+  }
+}
+
+function flashHud(el, type) {
+  const cls = type === 'good' ? 'flash-positive' : 'flash-negative';
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 200);
+}
+
+function showFlash(main, sub, color) {
+  flashMain.textContent = main;
+  flashMain.style.color = color;
+  flashSub.textContent = sub || '';
+  flashEl.classList.remove('show');
+  void flashEl.offsetWidth;
+  flashEl.classList.add('show');
+}
+
+function startGame() {
+  document.getElementById('title').classList.add('hidden');
+  document.getElementById('endscreen').classList.add('hidden');
+  // clear any leftover boxes
+  boxes.slice().forEach(b => {
+    if (b.pickedUp && b.group.parent === forklift.forksGroup) {
+      forklift.forksGroup.remove(b.group);
+    } else if (b.group.parent) {
+      b.group.parent.remove(b.group);
+    }
+    b.group.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+  });
+  boxes.length = 0;
+
+  forklift.group.position.set(0, 0, 3);
+  forklift.heading = Math.PI;
+  forklift.group.rotation.y = Math.PI;
+  forklift.state = 'IDLE';
+  forklift.target = null;
+  forklift.cmd = null;
+  forklift.carrying = null;
+  forklift.engageStart = null;
+  forklift.pickTarget = null;
+  forklift.tumbleStarted = false;
+  forklift.dropSkip = null;
+  forklift.forksGroup.position.y = 0;
+
+  score = 0; wrong = 0; streak = 0; bestStreak = 0; timeLeft = 60; lastSpawn = 0;
+  timerEl.classList.remove('urgent');
+  for (let i = 0; i < 3; i++) trySpawnBox();
+  updateHUD();
+  gameRunning = true;
+  ensureAudio();
+}
+
+function endGame() {
+  gameRunning = false;
+  const total = score + wrong;
+  const acc = total > 0 ? Math.round((score / total) * 100) : 0;
+  document.getElementById('endScore').textContent = score;
+  document.getElementById('endWrong').textContent = wrong;
+  document.getElementById('endAccuracy').textContent = acc + '%';
+
+  let title, sub;
+  if (score >= 22)      { title = 'Site Boss';      sub = 'Foreman of the year'; }
+  else if (score >= 15) { title = 'Solid Shift';    sub = 'Knock-off pint earned'; }
+  else if (score >= 8)  { title = 'Not bad';        sub = 'Cleaner than yesterday'; }
+  else                   { title = 'Time';           sub = "Site's a tip, mate"; }
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endSub').textContent = sub;
+
+  // Percentile copy
+  const pct = computePercentile(score);
+  document.getElementById('endPercentile').innerHTML =
+    `You sorted better than <strong>${pct}%</strong> of shifters today.`;
+
+  // Leaderboard
+  document.getElementById('lbDate').textContent = todayLabel();
+  renderLeaderboard(score);
+
+  // Reset email block to its un-submitted state every round
+  document.getElementById('emailForm').style.display = '';
+  document.getElementById('emailConfirm').classList.remove('visible');
+  document.getElementById('emailInput').value = '';
+
+  document.getElementById('endscreen').classList.remove('hidden');
+}
+// ---- LEADERBOARD + EMAIL (illustrative — no backend) ----
+const NAME_POOL = [
+  ['J', 'Robertson'], ['P', 'Hassan'], ['S', 'Khan'], ['M', "O'Brien"],
+  ['A', 'Patel'], ['D', 'Wilson'], ['C', 'Murphy'], ['L', 'Thompson'],
+  ['R', 'Singh'], ['K', 'Williams'], ['N', 'Ahmed'], ['T', 'Clarke'],
+  ['B', 'Foster'], ['E', 'Walsh'], ['G', 'Reid'], ['H', 'Begum'],
+];
+const COMPANY_POOL = [
+  'Mace', 'Skanska', 'Sir Robert McAlpine', 'Galliford Try',
+  'Wates', 'Vinci', 'Morgan Sindall', 'Willmott Dixon',
+  'Kier', 'Balfour Beatty', "Laing O'Rourke", 'BAM', 'ISG', 'Costain',
+];
+// Realistic top crate-counts for a 60-second shift
+const BASE_SCORES = [29, 26, 23, 21, 18, 16, 14];
+
+function seededRandom(seed) {
+  return function() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function dailySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function todayLabel() {
+  const d = new Date();
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `Seeded ${d.getDate()} ${months[d.getMonth()]}`;
+}
+function computePercentile(s) {
+  if (s <= 1)  return 6;
+  if (s <= 4)  return 18;
+  if (s <= 7)  return 34;
+  if (s <= 10) return 52;
+  if (s <= 13) return 68;
+  if (s <= 16) return 80;
+  if (s <= 19) return 89;
+  if (s <= 22) return 95;
+  if (s <= 25) return 98;
+  return 99;
+}
+function generateLeaderboard() {
+  const rng = seededRandom(dailySeed());
+  const names = [...NAME_POOL];
+  const companies = [...COMPANY_POOL];
+  const board = [];
+  for (let i = 0; i < 7; i++) {
+    const [first, last] = names.splice(Math.floor(rng() * names.length), 1)[0];
+    const company = companies.splice(Math.floor(rng() * companies.length), 1)[0];
+    const variation = Math.floor(rng() * 5) - 2;
+    board.push({
+      rank: i + 1,
+      name: `${first}. ${last}`,
+      company,
+      score: Math.max(1, BASE_SCORES[i] + variation),
+      isPlayer: false,
+    });
+  }
+  return board;
+}
+
+function renderLeaderboard(playerScore) {
+  const board = generateLeaderboard();
+  // Find where the player slots in
+  let playerRank = board.length + 1;
+  for (let i = 0; i < board.length; i++) {
+    if (playerScore > board[i].score) { playerRank = i + 1; break; }
+  }
+  const playerRow = { rank: playerRank, name: 'You', company: '', score: playerScore, isPlayer: true };
+
+  // Bump bot ranks below the player
+  for (const r of board) if (r.rank >= playerRank) r.rank += 1;
+
+  // Insert player; keep visible list to top 7 + always show player row
+  const display = [];
+  let inserted = false;
+  for (const r of board) {
+    if (!inserted && r.rank > playerRank) { display.push(playerRow); inserted = true; }
+    display.push(r);
+  }
+  if (!inserted) display.push(playerRow);
+  // If player is below top 7, trim and re-attach player as last visible row
+  let final;
+  if (playerRank <= 7) {
+    final = display.slice(0, 8);  // 7 bots + player squeezed in
+  } else {
+    final = display.slice(0, 7);
+    final.push(playerRow);
+  }
+
+  // Hook copy
+  const hook = document.getElementById('lbHook');
+  if (playerRank === 1) {
+    hook.innerHTML = `Top of the board. <strong>${BASE_SCORES[0]}+</strong> crates is foreman territory.`;
+  } else if (playerRank <= 3) {
+    hook.innerHTML = `Top three today. <strong>${BASE_SCORES[0] - playerScore}</strong> off the leader.`;
+  } else if (playerRank <= 7) {
+    hook.innerHTML = `Top seven. Sharpen up — <strong>${BASE_SCORES[2] - playerScore}</strong> more would put you on the podium.`;
+  } else {
+    hook.innerHTML = `<strong>${BASE_SCORES[6] - playerScore}</strong> more crates would crack today's top seven.`;
+  }
+
+  const rowsEl = document.getElementById('lbRows');
+  rowsEl.innerHTML = final.map(r => `
+    <div class="lb-row${r.isPlayer ? ' is-player' : ''}">
+      <div class="lb-rank">${r.rank}</div>
+      <div class="lb-name"><strong>${r.name}</strong>${r.company ? `<span class="company">${r.company}</span>` : ''}</div>
+      <div class="lb-score">${r.score}</div>
+    </div>
+  `).join('');
+}
+
+function submitEmail() {
+  const inp = document.getElementById('emailInput');
+  const v = (inp.value || '').trim();
+  // basic format check only — no actual sending
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+    inp.style.borderColor = 'var(--score-wrong)';
+    inp.focus();
+    return;
+  }
+  document.getElementById('emailForm').style.display = 'none';
+  document.getElementById('emailSkip').style.display = 'none';
+  document.getElementById('emailConfirm').classList.add('visible');
+}
+function skipEmail() {
+  document.getElementById('emailBlock').style.display = 'none';
+}
+document.getElementById('emailSubmit').addEventListener('click', submitEmail);
+document.getElementById('emailInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitEmail();
+});
+document.getElementById('emailInput').addEventListener('input', e => {
+  e.target.style.borderColor = '';
+});
+document.getElementById('emailSkip').addEventListener('click', skipEmail);
+
+function restart() {
+  // Restore email block visibility for the next round
+  const eb = document.getElementById('emailBlock');
+  if (eb) eb.style.display = '';
+  const sk = document.getElementById('emailSkip');
+  if (sk) sk.style.display = '';
+  startGame();
+}
+window.startGame = startGame;
+window.restart = restart;
+
+// ---- MAIN LOOP ----
+let lastTime = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  let dt = (now - lastTime) / 1000;
+  lastTime = now;
+  dt = Math.min(dt, 0.1);
+
+  if (gameRunning) {
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      updateHUD();
+      endGame();
+    } else {
+      lastSpawn += dt;
+      // Spawn cadence ramps from ~1.5s at start to ~0.7s at end
+      const elapsed = 60 - timeLeft;
+      const minGap = Math.max(0.7, 1.5 - elapsed * 0.014);
+      if (lastSpawn > minGap && boxes.filter(b => !b.pickedUp).length < MAX_BOXES) {
+        trySpawnBox();
+        lastSpawn = 0;
+      }
+    }
+    updateForklift(dt);
+    updateBoxes(dt);
+    updateTapMarkers(dt);
+    updateHUD();
+  } else {
+    updateBoxes(dt);
+    updateTapMarkers(dt);
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ---- SANITY: validate getElementById ids ----
+// (left as runtime check – any console errors here mean a missing dom id)
+['hud','score','timer','streak','carrying','flash','flashMain','flashSub','title','endscreen','endTitle','endSub','endScore','endWrong','endAccuracy','endPercentile','lbDate','lbHook','lbRows','emailBlock','emailForm','emailInput','emailSubmit','emailConfirm','emailSkip'].forEach(id => {
+  if (!document.getElementById(id)) console.warn('Missing element id:', id);
+});
+</script>
+</body>
+</html>
