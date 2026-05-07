@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0E1620">
-<title>SmartWaste — Skip Shift</title>
+<title>SmartWaste — Skip Shift: Highways Edition</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
     --bre-green: #5BAA46;
 
     --skip-inert:        #6B6E73;
-    --skip-plasterboard: #E8E2D0;
+    --skip-asphalt:      #1F1A14;
     --skip-hazardous:    #D8362A;
     --skip-metal:        #2E7CD6;
     --skip-mixed:        #E89B1A;
@@ -448,20 +448,20 @@
   <div class="screen-inner">
     <div class="brand-strip">
       <svg class="sw-logo" style="color:#fff;" aria-label="SmartWaste"><use href="#sw-wordmark"/></svg>
-      <div class="brand-meta">SHIFT · v0.1</div>
+      <div class="brand-meta">SHIFT · HIGHWAYS</div>
     </div>
     <h1 class="title-h1">Sort the<br>site<span class="accent">.</span></h1>
-    <div class="title-tag">Forklift × five skips × sixty seconds</div>
+    <div class="title-tag">Forklift × five skips × sixty seconds · Highways edition</div>
     <p class="lede">Drive the forklift. Tap a crate to lift it. Tap the right skip to drop it in. The site clears in sixty seconds — what doesn't get sorted goes to mixed and costs you.</p>
     <div class="skip-key">
       <div style="--c: var(--skip-inert);">Inert</div>
-      <div style="--c: var(--skip-plasterboard);">Plasterboard</div>
+      <div style="--c: var(--skip-asphalt);">Asphalt</div>
       <div style="--c: var(--skip-hazardous);">Hazardous</div>
       <div style="--c: var(--skip-metal);">Metal</div>
       <div style="--c: var(--skip-mixed); grid-column: span 2;">Mixed</div>
     </div>
     <button class="btn-primary" onclick="startGame()">Start shift</button>
-    <div class="footer-line">prototype · scoring illustrative</div>
+    <div class="footer-line">SmartWaste on UK highways · A13 · Mogden · Kier · Robertson · 20,000+ users</div>
   </div>
 </div>
 
@@ -470,7 +470,7 @@
   <div class="screen-inner">
     <div class="brand-strip">
       <svg class="sw-logo" style="color:#fff;" aria-label="SmartWaste"><use href="#sw-wordmark"/></svg>
-      <div class="brand-meta">SHIFT · v0.1</div>
+      <div class="brand-meta">SHIFT · HIGHWAYS</div>
     </div>
     <h1 class="end-h1" id="endTitle">Time</h1>
     <div class="end-sub" id="endSub">Site cleared</div>
@@ -492,11 +492,11 @@
 
     <div class="email-block" id="emailBlock">
       <div class="heading">Get the SmartWaste benchmark</div>
-      <div class="pitch">A one-page reference covering the five UK skip streams, segregation rules, and a quick cost calculator for your next project.</div>
+      <div class="pitch">A one-page reference covering UK highways waste streams, segregation rules, and a quick cost calculator for your next scheme.</div>
       <ul>
-        <li>UK skip segregation rules + legal references</li>
-        <li>Mixed vs. segregated cost delta calculator</li>
-        <li>Aggregate score positioning for your role</li>
+        <li>Highways segregation rules + legal references</li>
+        <li>Tar-bound vs. clean asphalt: the cost delta</li>
+        <li>How SmartWaste tracks waste on the A13 and similar schemes</li>
       </ul>
       <div class="email-form" id="emailForm">
         <input type="email" id="emailInput" placeholder="you@firm.co.uk" autocomplete="email" />
@@ -510,7 +510,7 @@
       <button class="btn-secondary" onclick="restart()">Quit</button>
       <button class="btn-primary" onclick="restart()">Another shift</button>
     </div>
-    <div class="footer-line">prototype · scoring illustrative</div>
+    <div class="footer-line">SmartWaste · Highways waste tracking · bregroup.com</div>
   </div>
 </div>
 
@@ -520,23 +520,23 @@
 // SKIP SHIFT — Three.js forklift waste sorting game
 // =============================================================
 
-// ---- CATEGORIES & ITEMS (canonical SmartWaste streams) ----
+// ---- CATEGORIES & ITEMS (canonical SmartWaste streams — Highways edition) ----
 const CATEGORIES = {
-  INERT:        { color: 0x6B6E73, label: 'INERT',        items: ['Concrete','Brick','Soil','Hardcore'] },
-  PLASTERBOARD: { color: 0xE8E2D0, label: 'PLASTERBOARD', items: ['Plasterboard','PB Offcut'] },
-  HAZARDOUS:    { color: 0xD8362A, label: 'HAZARDOUS',    items: ['Paint Can','Fluoro Tube','Asbestos','Oil Drum'] },
-  METAL:        { color: 0x2E7CD6, label: 'METAL',        items: ['Rebar','Copper Pipe','Steel Beam','Wire Coil'] },
-  MIXED:        { color: 0xE89B1A, label: 'MIXED',        items: ['Timber','Cardboard','Pallet','Plywood'] },
+  INERT:     { color: 0x6B6E73, label: 'INERT',     items: ['Concrete','Soil','Kerb Stone','Hardcore','Brick'] },
+  ASPHALT:   { color: 0x1F1A14, label: 'ASPHALT',   items: ['Road Planings','Asphalt','Black-top'] },
+  HAZARDOUS: { color: 0xD8362A, label: 'HAZARDOUS', items: ['Tar-bound','Paint Can','Asbestos','Oil Drum','Fluoro Tube'] },
+  METAL:     { color: 0x2E7CD6, label: 'METAL',     items: ['Rebar','Crash Barrier','Sign Post','Road Studs','Steel Beam'] },
+  MIXED:     { color: 0xE89B1A, label: 'MIXED',     items: ['Timber','Cardboard','Pallet','Traffic Cone'] },
 };
 const CAT_KEYS = Object.keys(CATEGORIES);
-// dark text on light skip face
-const CAT_TEXT_BLACK = { PLASTERBOARD: true, MIXED: true };
+// dark text on light skip face (asphalt is dark, mixed is light orange)
+const CAT_TEXT_BLACK = { MIXED: true };
 
 // ---- THREE BASICS ----
 const scene = new THREE.Scene();
-// Industrial dusk — aligns with SmartWaste dark UI without going pitch black
-scene.background = new THREE.Color(0x3d4d5e);
-scene.fog = new THREE.Fog(0x3d4d5e, 30, 75);
+// Industrial dusk — slightly deeper for atmosphere
+scene.background = new THREE.Color(0x2a3845);
+scene.fog = new THREE.Fog(0x2a3845, 26, 68);
 
 const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 200);
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: true });
@@ -568,10 +568,12 @@ addEventListener('resize', () => {
   updateCameraForAspect();
 });
 
-// ---- LIGHTING ----
-scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-scene.add(new THREE.HemisphereLight(0x6a8198, 0x2a2620, 0.45));
-const sun = new THREE.DirectionalLight(0xffd9a8, 1.05);
+// ---- LIGHTING — atmospheric depot ----
+scene.add(new THREE.AmbientLight(0xffffff, 0.30));
+scene.add(new THREE.HemisphereLight(0x6a8198, 0x2a2620, 0.30));
+
+// Main sun — warmer, more directional
+const sun = new THREE.DirectionalLight(0xffc890, 1.25);
 sun.position.set(8, 20, 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -580,6 +582,133 @@ sun.shadow.camera.top = 18;   sun.shadow.camera.bottom = -18;
 sun.shadow.camera.near = 1;   sun.shadow.camera.far = 45;
 sun.shadow.bias = -0.001;
 scene.add(sun);
+
+// Depot floodlights — warm pools of light over the working area
+const flood1 = new THREE.SpotLight(0xfff0c0, 0.55, 30, Math.PI / 3.5, 0.55, 1.0);
+flood1.position.set(-9, 14, 4);
+flood1.target.position.set(-4, 0, -2);
+scene.add(flood1);
+scene.add(flood1.target);
+
+const flood2 = new THREE.SpotLight(0xfff0c0, 0.55, 30, Math.PI / 3.5, 0.55, 1.0);
+flood2.position.set(9, 14, 4);
+flood2.target.position.set(4, 0, -2);
+scene.add(flood2);
+scene.add(flood2.target);
+
+// ---- PATROL LIGHT SYSTEM — green/red flash feedback on drops ----
+// Two lamp poles flanking the depot. Off until a drop happens, then alternating L/R flash.
+function createPatrolLamp(worldX) {
+  const g = new THREE.Group();
+  const armDir = -Math.sign(worldX);  // arm reaches inward toward x=0
+
+  // Pole
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.15, 0.18, 11, 8),
+    new THREE.MeshLambertMaterial({ color: 0x3a3a3a })
+  );
+  pole.position.y = 5.5;
+  pole.castShadow = true;
+  g.add(pole);
+
+  // Cross arm
+  const arm = new THREE.Mesh(
+    new THREE.BoxGeometry(1.7, 0.18, 0.18),
+    new THREE.MeshLambertMaterial({ color: 0x3a3a3a })
+  );
+  arm.position.set(armDir * 0.85, 11, 0);
+  g.add(arm);
+
+  // Lamp housing — dark when off, glows in colour when active
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+  const lamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 16, 12),
+    lampMat
+  );
+  const lampLocalX = armDir * 1.65;
+  lamp.position.set(lampLocalX, 10.7, 0);
+  g.add(lamp);
+
+  // Halo around lamp — only visible when active
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.95, 14, 10),
+    haloMat
+  );
+  halo.position.set(lampLocalX, 10.7, 0);
+  g.add(halo);
+
+  // Mounting bracket
+  const bracket = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.2, 0.1),
+    new THREE.MeshLambertMaterial({ color: 0x222 })
+  );
+  bracket.position.set(lampLocalX, 11, 0);
+  g.add(bracket);
+
+  g.position.set(worldX, 0, -2);
+  scene.add(g);
+
+  // SpotLight at scene level — points at the skip/depot area
+  const lampWorldX = worldX + lampLocalX;
+  const spot = new THREE.SpotLight(0xffffff, 0, 28, Math.PI / 4, 0.45, 1.0);
+  spot.position.set(lampWorldX, 10.7, -2);
+  spot.target.position.set(lampWorldX * 0.3, 0, -7);
+  scene.add(spot);
+  scene.add(spot.target);
+
+  return { group: g, lamp, lampMat, halo, haloMat, spot };
+}
+
+const patrolL = createPatrolLamp(-12);
+const patrolR = createPatrolLamp(12);
+
+const patrolFlash = {
+  active: false,
+  color: 0x00ff00,
+  t: 0,
+  duration: 0,
+  flashHz: 5.5,  // alternation rate
+};
+
+function flashPatrolLights(colorHex, durationSec = 1.3) {
+  patrolFlash.active = true;
+  patrolFlash.color = colorHex;
+  patrolFlash.t = 0;
+  patrolFlash.duration = durationSec;
+}
+
+function updatePatrolLights(dt) {
+  if (!patrolFlash.active) {
+    return;
+  }
+  patrolFlash.t += dt;
+  if (patrolFlash.t >= patrolFlash.duration) {
+    patrolFlash.active = false;
+    [patrolL, patrolR].forEach(p => {
+      p.lampMat.color.setHex(0x1a1a1a);
+      p.haloMat.opacity = 0;
+      p.spot.intensity = 0;
+    });
+    return;
+  }
+  // Alternating flash, fading toward end
+  const phase = (patrolFlash.t * patrolFlash.flashHz) % 2;
+  const leftOn = phase < 1;
+  const fade = Math.max(0, 1 - (patrolFlash.t / patrolFlash.duration) * 0.7);  // hold brightness most of duration
+
+  patrolL.lampMat.color.setHex(leftOn ? patrolFlash.color : 0x1a1a1a);
+  patrolL.haloMat.color.setHex(patrolFlash.color);
+  patrolL.haloMat.opacity = leftOn ? 0.55 * fade : 0;
+  patrolL.spot.color.setHex(patrolFlash.color);
+  patrolL.spot.intensity = leftOn ? 9 * fade : 0;
+
+  patrolR.lampMat.color.setHex(!leftOn ? patrolFlash.color : 0x1a1a1a);
+  patrolR.haloMat.color.setHex(patrolFlash.color);
+  patrolR.haloMat.opacity = !leftOn ? 0.55 * fade : 0;
+  patrolR.spot.color.setHex(patrolFlash.color);
+  patrolR.spot.intensity = !leftOn ? 9 * fade : 0;
+}
 
 // ---- GROUND with concrete texture ----
 function concreteTexture() {
@@ -658,6 +787,17 @@ function labelTexture(text, bg, fg='#fff', sub) {
   return t;
 }
 
+// Fit a font size to a max width by measuring and scaling down
+function fitFontSize(ctx, text, maxWidth, baseSize) {
+  let size = baseSize;
+  ctx.font = `800 ${size}px 'Barlow Condensed', -apple-system, sans-serif`;
+  while (ctx.measureText(text).width > maxWidth && size > 32) {
+    size -= 4;
+    ctx.font = `800 ${size}px 'Barlow Condensed', -apple-system, sans-serif`;
+  }
+  return size;
+}
+
 // Bigger, square-ish texture for crate faces — readable on phones
 function crateFaceTexture(text, bg, fg='#fff') {
   const W = 512, H = 384;
@@ -669,14 +809,21 @@ function crateFaceTexture(text, bg, fg='#fff') {
   // border
   ctx.strokeStyle = fg; ctx.lineWidth = 12;
   ctx.strokeRect(12, 12, W-24, H-24);
+  const maxW = W - 60; // 30px padding each side
   // wrap on space if present
   const parts = text.split(' ');
   if (parts.length >= 2) {
-    ctx.font = `800 130px 'Barlow Condensed', -apple-system, sans-serif`;
-    ctx.fillText(parts[0], W/2, H/2 - 70);
-    ctx.fillText(parts.slice(1).join(' '), W/2, H/2 + 70);
+    const top = parts[0];
+    const bottom = parts.slice(1).join(' ');
+    const sTop = fitFontSize(ctx, top, maxW, 130);
+    const sBot = fitFontSize(ctx, bottom, maxW, 130);
+    ctx.font = `800 ${sTop}px 'Barlow Condensed', -apple-system, sans-serif`;
+    ctx.fillText(top, W/2, H/2 - 70);
+    ctx.font = `800 ${sBot}px 'Barlow Condensed', -apple-system, sans-serif`;
+    ctx.fillText(bottom, W/2, H/2 + 70);
   } else {
-    ctx.font = `800 170px 'Barlow Condensed', -apple-system, sans-serif`;
+    const s = fitFontSize(ctx, text, maxW, 170);
+    ctx.font = `800 ${s}px 'Barlow Condensed', -apple-system, sans-serif`;
     ctx.fillText(text, W/2, H/2);
   }
   const t = new THREE.CanvasTexture(c);
@@ -774,68 +921,309 @@ if (document.fonts && document.fonts.ready) {
 // ---- FORKLIFT ----
 function createForklift() {
   const g = new THREE.Group();
-  const orange = new THREE.MeshLambertMaterial({ color: 0xe67e22 });
-  const darkO  = new THREE.MeshLambertMaterial({ color: 0xd35400 });
-  const black  = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
-  const glass  = new THREE.MeshLambertMaterial({ color: 0x2c3e50, transparent: true, opacity: 0.55 });
+  const yellow     = new THREE.MeshLambertMaterial({ color: 0xFFD60A });
+  const yellowDark = new THREE.MeshLambertMaterial({ color: 0xC8A607 });
+  const black      = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+  const darkGrey   = new THREE.MeshLambertMaterial({ color: 0x333333 });
+  const grey       = new THREE.MeshLambertMaterial({ color: 0x666666 });
+  const glass      = new THREE.MeshLambertMaterial({ color: 0x2c3e50, transparent: true, opacity: 0.55 });
 
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 2.2), orange);
-  chassis.position.y = 0.5; chassis.castShadow = true; g.add(chassis);
+  // Chassis — bigger and more substantial
+  const chassisW = 1.55;
+  const chassisL = 2.4;
+  const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(chassisW, 0.55, chassisL),
+    yellow
+  );
+  chassis.position.y = 0.55;
+  chassis.castShadow = true;
+  g.add(chassis);
 
-  const cw = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 0.6), orange);
-  cw.position.set(0, 0.55, -0.9); cw.castShadow = true; g.add(cw);
+  // Hi-vis hazard tape on side panels
+  const stripeTex = hazardStripeTex();
+  stripeTex.repeat.set(2.5, 1);
+  const stripeMat = new THREE.MeshLambertMaterial({ map: stripeTex });
+  for (const x of [-chassisW/2 - 0.005, chassisW/2 + 0.005]) {
+    const stripe = new THREE.Mesh(
+      new THREE.PlaneGeometry(chassisL * 0.85, 0.16),
+      stripeMat
+    );
+    stripe.position.set(x, 0.42, 0);
+    stripe.rotation.y = x < 0 ? Math.PI/2 : -Math.PI/2;
+    g.add(stripe);
+  }
 
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 0.9), orange);
-  cab.position.set(0, 1.2, -0.3); cab.castShadow = true; g.add(cab);
+  // Counterweight — chunky back end
+  const cw = new THREE.Mesh(
+    new THREE.BoxGeometry(chassisW + 0.05, 0.95, 0.7),
+    yellowDark
+  );
+  cw.position.set(0, 0.7, -chassisL/2 + 0.1);
+  cw.castShadow = true;
+  g.add(cw);
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 1.1), black);
-  roof.position.set(0, 1.7, -0.3); roof.castShadow = true; g.add(roof);
+  // Cab — larger
+  const cabW = 1.15, cabH = 1.0, cabL = 1.0;
+  const cab = new THREE.Mesh(
+    new THREE.BoxGeometry(cabW, cabH, cabL),
+    yellow
+  );
+  cab.position.set(0, 1.4, -0.35);
+  cab.castShadow = true;
+  g.add(cab);
 
-  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.55, 0.05), glass);
-  screen.position.set(0, 1.32, 0.18); g.add(screen);
+  // Windscreen
+  const screen = new THREE.Mesh(
+    new THREE.BoxGeometry(cabW * 0.92, cabH * 0.65, 0.05),
+    glass
+  );
+  screen.position.set(0, 1.5, 0.18);
+  g.add(screen);
+  // Side windows
+  for (const x of [-cabW/2 - 0.005, cabW/2 + 0.005]) {
+    const sw = new THREE.Mesh(
+      new THREE.PlaneGeometry(cabL * 0.7, cabH * 0.55),
+      glass
+    );
+    sw.position.set(x, 1.5, -0.35);
+    sw.rotation.y = x < 0 ? Math.PI/2 : -Math.PI/2;
+    g.add(sw);
+  }
 
-  // mast (taller — needs to contain high-lift travel)
-  const mastBack = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.7, 0.12), black);
-  mastBack.position.set(0, 1.45, 1.0); mastBack.castShadow = true; g.add(mastBack);
-  const mastL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.7, 0.18), black);
-  mastL.position.set(-0.5, 1.45, 1.06); mastL.castShadow = true; g.add(mastL);
-  const mastR = mastL.clone(); mastR.position.x = 0.5; g.add(mastR);
+  // Driver — head + hard hat
+  const driverHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 10),
+    new THREE.MeshLambertMaterial({ color: 0x4a3a2a })
+  );
+  driverHead.position.set(0, 1.62, -0.35);
+  g.add(driverHead);
+  const helmet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 14, 10, 0, Math.PI * 2, 0, Math.PI/2.1),
+    new THREE.MeshLambertMaterial({ color: 0xFFD60A })
+  );
+  helmet.position.set(0, 1.66, -0.35);
+  g.add(helmet);
+  // Helmet brim
+  const brim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.14, 0.02, 14),
+    yellowDark
+  );
+  brim.position.set(0, 1.66, -0.35);
+  g.add(brim);
 
-  // Fork carriage (this group lifts up/down)
+  // Roof
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(cabW + 0.18, 0.1, cabL + 0.18),
+    black
+  );
+  roof.position.set(0, 2.0, -0.35);
+  roof.castShadow = true;
+  g.add(roof);
+
+  // Roll cage corner posts — visible yellow safety frame
+  const postPositions = [
+    [-cabW/2 - 0.06, -0.35 - cabL/2 - 0.06],
+    [ cabW/2 + 0.06, -0.35 - cabL/2 - 0.06],
+    [-cabW/2 - 0.06, -0.35 + cabL/2 + 0.06],
+    [ cabW/2 + 0.06, -0.35 + cabL/2 + 0.06],
+  ];
+  for (const [px, pz] of postPositions) {
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8),
+      yellow
+    );
+    post.position.set(px, 1.45, pz);
+    g.add(post);
+  }
+
+  // Side mirrors
+  const mirrorMat = new THREE.MeshLambertMaterial({ color: 0x222 });
+  for (const x of [-cabW/2 - 0.18, cabW/2 + 0.18]) {
+    const arm = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.22, 6),
+      mirrorMat
+    );
+    arm.position.set(x, 1.75, 0);
+    arm.rotation.z = Math.PI/2;
+    g.add(arm);
+    const mbox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.13, 0.11, 0.05),
+      mirrorMat
+    );
+    mbox.position.set(x + (x < 0 ? -0.1 : 0.1), 1.75, 0);
+    g.add(mbox);
+  }
+
+  // Mast (slightly taller, slightly chunkier)
+  const mastBack = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 2.95, 0.14),
+    darkGrey
+  );
+  mastBack.position.set(0, 1.65, 1.1);
+  mastBack.castShadow = true;
+  g.add(mastBack);
+  const mastL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.13, 2.95, 0.22),
+    darkGrey
+  );
+  mastL.position.set(-0.5, 1.65, 1.16);
+  mastL.castShadow = true;
+  g.add(mastL);
+  const mastR = mastL.clone();
+  mastR.position.x = 0.5;
+  g.add(mastR);
+  // Cross-brace at top of mast
+  const brace = new THREE.Mesh(
+    new THREE.BoxGeometry(1.18, 0.12, 0.2),
+    darkGrey
+  );
+  brace.position.set(0, 3.05, 1.16);
+  g.add(brace);
+
+  // Fork carriage
   const forksGroup = new THREE.Group();
-  const forkBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.6, 0.08), darkO);
-  forkBack.position.set(0, 0.4, 1.06);
-  forkBack.castShadow = true; forksGroup.add(forkBack);
-  const forkL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.4), darkO);
-  forkL.position.set(-0.28, 0.15, 1.78); forkL.castShadow = true; forksGroup.add(forkL);
-  const forkR = forkL.clone(); forkR.position.x = 0.28; forksGroup.add(forkR);
+  const forkBack = new THREE.Mesh(
+    new THREE.BoxGeometry(1.0, 0.65, 0.08),
+    yellowDark
+  );
+  forkBack.position.set(0, 0.42, 1.2);
+  forkBack.castShadow = true;
+  forksGroup.add(forkBack);
+  const forkL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.1, 1.55),
+    yellowDark
+  );
+  forkL.position.set(-0.3, 0.14, 2.0);
+  forkL.castShadow = true;
+  forksGroup.add(forkL);
+  const forkR = forkL.clone();
+  forkR.position.x = 0.3;
+  forksGroup.add(forkR);
   g.add(forksGroup);
 
-  // wheels
-  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.26, 16);
+  // Wheels — front (drive) bigger, rear (steer) smaller
   const wheelMat = black;
-  [[-0.7, 0.32, 0.7],[0.7, 0.32, 0.7],[-0.7, 0.32, -0.7],[0.7, 0.32, -0.7]].forEach(p => {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.position.set(...p);
+  const hubMat = grey;
+  // Front drive wheels
+  for (const x of [-0.82, 0.82]) {
+    const w = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 0.32, 18),
+      wheelMat
+    );
+    w.position.set(x, 0.42, 0.75);
     w.rotation.z = Math.PI/2;
     w.castShadow = true;
     g.add(w);
-  });
+    const hub = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, 0.34, 12),
+      hubMat
+    );
+    hub.position.set(x, 0.42, 0.75);
+    hub.rotation.z = Math.PI/2;
+    g.add(hub);
+  }
+  // Rear steer wheels
+  for (const x of [-0.72, 0.72]) {
+    const w = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.28, 16),
+      wheelMat
+    );
+    w.position.set(x, 0.34, -0.9);
+    w.rotation.z = Math.PI/2;
+    w.castShadow = true;
+    g.add(w);
+    const hub = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.13, 0.3, 10),
+      hubMat
+    );
+    hub.position.set(x, 0.34, -0.9);
+    hub.rotation.z = Math.PI/2;
+    g.add(hub);
+  }
 
-  // amber beacon
+  // Front grille
+  const grille = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.28, 0.06),
+    darkGrey
+  );
+  grille.position.set(0, 0.5, chassisL/2 - 0.04);
+  g.add(grille);
+
+  // Big headlights with halo glow
+  for (const x of [-0.6, 0.6]) {
+    const headlight = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffeebb })
+    );
+    headlight.position.set(x, 0.7, chassisL/2 - 0.02);
+    headlight.rotation.x = Math.PI/2;
+    g.add(headlight);
+    // Halo glow
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(0.22, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffffaa, transparent: true, opacity: 0.35 })
+    );
+    halo.position.set(x, 0.7, chassisL/2 + 0.005);
+    g.add(halo);
+  }
+
+  // Reverse lights at back (red)
+  for (const x of [-0.5, 0.5]) {
+    const rev = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.1, 0.04),
+      new THREE.MeshBasicMaterial({ color: 0xff3030 })
+    );
+    rev.position.set(x, 0.95, -chassisL/2 + 0.05);
+    g.add(rev);
+  }
+
+  // Big beacon with halo
   const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.14, 10, 8),
+    new THREE.SphereGeometry(0.2, 14, 10),
     new THREE.MeshBasicMaterial({ color: 0xf39c12 })
   );
-  beacon.position.set(0, 1.88, -0.3); g.add(beacon);
+  beacon.position.set(0, 2.18, -0.35);
+  g.add(beacon);
+  // Beacon mounting post
+  const beaconPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 0.15, 8),
+    darkGrey
+  );
+  beaconPost.position.set(0, 2.05, -0.35);
+  g.add(beaconPost);
+  // Beacon halo glow
+  const beaconHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xf39c12, transparent: true, opacity: 0.22 })
+  );
+  beaconHalo.position.set(0, 2.18, -0.35);
+  g.add(beaconHalo);
 
-  // headlight blocks
-  const headMat = new THREE.MeshBasicMaterial({ color: 0xffeebb });
-  const hL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.06), headMat);
-  hL.position.set(-0.45, 0.65, 1.1); g.add(hL);
-  const hR = hL.clone(); hR.position.x = 0.45; g.add(hR);
+  // Twin work lights on roll cage front
+  for (const x of [-0.45, 0.45]) {
+    const wl = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.11, 0.07),
+      new THREE.MeshBasicMaterial({ color: 0xfff5b4 })
+    );
+    wl.position.set(x, 2.0, 0.32);
+    g.add(wl);
+  }
 
-  return { group: g, forksGroup, beacon };
+  // Exhaust pipe at back
+  const exhaust = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.06, 0.6, 8),
+    darkGrey
+  );
+  exhaust.position.set(-chassisW/2 + 0.18, 1.05, -chassisL/2 + 0.18);
+  g.add(exhaust);
+  const exhCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.07, 0.04, 8),
+    new THREE.MeshLambertMaterial({ color: 0xaaaaaa })
+  );
+  exhCap.position.set(-chassisW/2 + 0.18, 1.36, -chassisL/2 + 0.18);
+  g.add(exhCap);
+
+  return { group: g, forksGroup, beacon, beaconHalo };
 }
 const forklift = createForklift();
 scene.add(forklift.group);
@@ -907,61 +1295,557 @@ addWarehouse(-22, -18, 12, 5, 8, 0x95a5a6);
 addWarehouse(22, -18, 11, 4.5, 7, 0x7f8c8d);
 addWarehouse(0, -25, 18, 7, 6, 0x95a5a6);
 
-// ---- BOXES (the crates being sorted) ----
-const boxes = [];
-const BOX_SIZE = 1.4;
+// ---- ITEM VISUAL SHAPES (shape archetypes for each waste item) ----
+// Maps each item to a visual shape — bags for loose material, pallets for stackables,
+// drums for liquids, long for sections, bundle for rebar, cone for cones.
+const BOX_SIZE = 1.68;
 
-function createBox(catKey, itemLabel) {
-  const cat = CATEGORIES[catKey];
+const ITEM_SHAPES = {
+  // INERT
+  'Concrete':       'pallet',
+  'Soil':           'bag',
+  'Kerb Stone':     'long',
+  'Hardcore':       'bag',
+  'Brick':          'pallet',
+  // ASPHALT
+  'Road Planings':  'bag',
+  'Asphalt':        'bag',
+  'Black-top':      'bag',
+  // HAZARDOUS
+  'Tar-bound':      'bag',
+  'Paint Can':      'drum',
+  'Asbestos':       'pallet',
+  'Oil Drum':       'drum',
+  'Fluoro Tube':    'long',
+  // METAL
+  'Rebar':          'bundle',
+  'Crash Barrier':  'long',
+  'Sign Post':      'long',
+  'Road Studs':     'pallet',
+  'Steel Beam':     'long',
+  // MIXED
+  'Timber':         'pallet',
+  'Cardboard':      'pallet',
+  'Pallet':         'pallet',
+  'Traffic Cone':   'cone',
+};
+
+// Material colour shown on each item — chosen to look like the real material
+const ITEM_COLORS = {
+  'Concrete':       0x8a8a8a,
+  'Soil':           0x6b4f2a,
+  'Kerb Stone':     0x9e9e9e,
+  'Hardcore':       0x8a7a6b,
+  'Brick':          0xa6452a,
+  'Road Planings':  0x1a1a1a,
+  'Asphalt':        0x222222,
+  'Black-top':      0x2a2a2a,
+  'Tar-bound':      0x1a1a1a,
+  'Paint Can':      0xe6c200,
+  'Asbestos':       0xd0d0c0,
+  'Oil Drum':       0x1a3458,
+  'Fluoro Tube':    0xfff5d6,
+  'Rebar':          0x6a6a6a,
+  'Crash Barrier':  0x9aa0a8,
+  'Sign Post':      0x9aa0a8,
+  'Road Studs':     0xfff5a0,
+  'Steel Beam':     0x6a6a6a,
+  'Timber':         0xc09060,
+  'Cardboard':      0xc8a474,
+  'Pallet':         0xb07a48,
+  'Traffic Cone':   0xff6610,
+};
+
+// Items that get hazard-stripe markings
+const ITEM_HAZARD = {
+  'Tar-bound':      true,
+  'Paint Can':      true,
+  'Asbestos':       true,
+  'Oil Drum':       true,
+  'Fluoro Tube':    true,
+};
+
+// Hazard chevron texture (yellow/black)
+function hazardStripeTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = '#FFD60A';
+  for (let x = -64; x < 320; x += 36) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 18, 0);
+    ctx.lineTo(x + 70, 64);
+    ctx.lineTo(x + 52, 64);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// Helper: a label plane with the new neutral white sticker
+function makeLabel(text, w, h) {
+  const tex = crateFaceTexture(text, '#fafafa', '#000');
+  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+}
+
+// SHAPE: Bulk bag — for loose materials (soil, planings, asphalt, hardcore)
+function createBag(itemLabel, mainColor, hazard) {
   const g = new THREE.Group();
+  const bagW = 0.95, bagD = 0.95, bagH = 1.18;
+  const yShift = -BOX_SIZE/2 + bagH/2;
 
-  const crateMat = new THREE.MeshLambertMaterial({ color: 0xb07a48 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(BOX_SIZE, BOX_SIZE, BOX_SIZE), crateMat);
-  body.castShadow = body.receiveShadow = true;
-  g.add(body);
+  // Body — bulk bag woven look
+  const bagOuter = new THREE.MeshLambertMaterial({ color: 0xe8dec3 });
+  const bag = new THREE.Mesh(
+    new THREE.BoxGeometry(bagW, bagH, bagD, 1, 3, 1),
+    bagOuter
+  );
+  // Bulge sides slightly
+  const pos = bag.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (Math.abs(y) < bagH/2 - 0.03) {
+      const f = 1 + 0.07 * (1 - Math.abs(y) / (bagH/2));
+      pos.setX(i, x * f);
+      pos.setZ(i, z * f);
+    }
+  }
+  bag.geometry.computeVertexNormals();
+  bag.position.y = yShift;
+  bag.castShadow = bag.receiveShadow = true;
+  g.add(bag);
 
-  // wood plank lines
-  const plankMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
-  for (let i = 0; i < 2; i++) {
-    const y = -BOX_SIZE/2 + 0.18 + i * 0.42;
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(BOX_SIZE + 0.01, 0.04, BOX_SIZE + 0.01), plankMat);
-    plank.position.y = y;
+  // Material poking out top
+  const topCap = new THREE.Mesh(
+    new THREE.BoxGeometry(bagW * 0.7, 0.1, bagD * 0.7),
+    new THREE.MeshLambertMaterial({ color: mainColor })
+  );
+  topCap.position.y = yShift + bagH/2 - 0.02;
+  g.add(topCap);
+
+  // Carry straps
+  const strapMat = new THREE.MeshLambertMaterial({ color: 0xa08060 });
+  [[-bagW/2 + 0.1, -bagD/2 + 0.1],
+   [bagW/2 - 0.1, -bagD/2 + 0.1],
+   [-bagW/2 + 0.1, bagD/2 - 0.1],
+   [bagW/2 - 0.1, bagD/2 - 0.1]].forEach(([x, z]) => {
+    const s = new THREE.Mesh(
+      new THREE.TorusGeometry(0.08, 0.025, 6, 10),
+      strapMat
+    );
+    s.position.set(x, yShift + bagH/2 + 0.05, z);
+    s.rotation.x = Math.PI/2;
+    g.add(s);
+  });
+
+  // Front + back labels
+  for (const z of [bagD/2 + 0.005, -(bagD/2 + 0.005)]) {
+    const l = makeLabel(itemLabel, bagW * 0.78, bagH * 0.5);
+    l.position.set(0, yShift - 0.05, z);
+    if (z < 0) l.rotation.y = Math.PI;
+    g.add(l);
+  }
+
+  // Hazard chevrons
+  if (hazard) {
+    const stripeTex = hazardStripeTex();
+    stripeTex.repeat.set(2, 1);
+    const stripeMat = new THREE.MeshLambertMaterial({ map: stripeTex });
+    [bagD/2 + 0.006, -(bagD/2 + 0.006)].forEach(z => {
+      const stripe = new THREE.Mesh(
+        new THREE.PlaneGeometry(bagW * 0.9, 0.15),
+        stripeMat
+      );
+      stripe.position.set(0, yShift + bagH/2 - 0.18, z);
+      if (z < 0) stripe.rotation.y = Math.PI;
+      g.add(stripe);
+    });
+  }
+
+  // Click target
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 1.05, BOX_SIZE * 1.1, BOX_SIZE * 1.05),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.userData.type = 'box';
+  g.add(click);
+
+  return { group: g, body: click };
+}
+
+// SHAPE: Pallet of materials
+function createPallet(itemLabel, mainColor, hazard) {
+  const g = new THREE.Group();
+  const halfBox = BOX_SIZE/2;
+
+  const woodDark = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
+  const woodLight = new THREE.MeshLambertMaterial({ color: 0xb07a48 });
+
+  // Three runners
+  for (let i = -1; i <= 1; i++) {
+    const runner = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.12, BOX_SIZE * 0.85),
+      woodDark
+    );
+    runner.position.set(i * BOX_SIZE * 0.32, -halfBox + 0.06, 0);
+    runner.castShadow = true;
+    g.add(runner);
+  }
+  // Top deck planks
+  for (let i = -2; i <= 2; i++) {
+    const plank = new THREE.Mesh(
+      new THREE.BoxGeometry(BOX_SIZE * 0.9, 0.04, 0.16),
+      woodLight
+    );
+    plank.position.set(0, -halfBox + 0.14, i * 0.22);
+    plank.castShadow = plank.receiveShadow = true;
     g.add(plank);
   }
 
-  // top label sticker — bigger, covers most of top face
-  const topTex = crateFaceTexture(itemLabel, '#fafafa', '#000');
-  const topMat = new THREE.MeshLambertMaterial({ map: topTex });
-  const topLabel = new THREE.Mesh(new THREE.PlaneGeometry(BOX_SIZE*0.88, BOX_SIZE*0.66), topMat);
-  topLabel.rotation.x = -Math.PI/2;
-  topLabel.position.y = BOX_SIZE/2 + 0.005;
-  g.add(topLabel);
+  // Cargo on top
+  const cargoMat = new THREE.MeshLambertMaterial({ color: mainColor });
+  const cargoBaseY = -halfBox + 0.18;
+  const cargoH = BOX_SIZE * 0.6;
 
-  // colored full-face label on each side (matches target skip)
-  const stripeColor = '#'+cat.color.toString(16).padStart(6,'0');
-  const sideTex = crateFaceTexture(itemLabel, stripeColor, CAT_TEXT_BLACK[catKey] ? '#000' : '#fff');
-  const sideMat = new THREE.MeshLambertMaterial({ map: sideTex });
-  const sideStripe = (rotY) => {
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(BOX_SIZE*0.92, BOX_SIZE*0.72), sideMat);
-    s.rotation.y = rotY;
-    return s;
-  };
-  const s1 = sideStripe(0);     s1.position.set(0, 0, BOX_SIZE/2 + 0.005); g.add(s1);
-  const s2 = sideStripe(Math.PI); s2.position.set(0, 0, -BOX_SIZE/2 - 0.005); g.add(s2);
-  const s3 = sideStripe(-Math.PI/2); s3.position.set(BOX_SIZE/2 + 0.005, 0, 0); g.add(s3);
-  const s4 = sideStripe(Math.PI/2);  s4.position.set(-BOX_SIZE/2 - 0.005, 0, 0); g.add(s4);
+  // Big core block
+  const core = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 0.72, cargoH, BOX_SIZE * 0.72),
+    cargoMat
+  );
+  core.position.set(0, cargoBaseY + cargoH/2, 0);
+  core.castShadow = core.receiveShadow = true;
+  g.add(core);
 
-  // body is the click target
-  body.userData.type = 'box';
+  // Smaller blocks for visual variety (deterministic-ish random)
+  const seed = (itemLabel.charCodeAt(0) + itemLabel.length * 13) % 100;
+  for (let i = 0; i < 3; i++) {
+    const r = ((seed + i * 37) % 100) / 100;
+    const w = BOX_SIZE * (0.18 + r * 0.1);
+    const h = BOX_SIZE * (0.12 + r * 0.16);
+    const d = BOX_SIZE * (0.18 + (1-r) * 0.1);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cargoMat);
+    const angle = i * 2.1 + seed * 0.06;
+    block.position.set(
+      Math.cos(angle) * 0.18,
+      cargoBaseY + cargoH + h/2,
+      Math.sin(angle) * 0.18
+    );
+    block.rotation.y = (r - 0.5) * 0.6;
+    block.castShadow = block.receiveShadow = true;
+    g.add(block);
+  }
+
+  // Wrap label around all four sides of the cargo
+  for (let s = 0; s < 4; s++) {
+    const l = makeLabel(itemLabel, BOX_SIZE * 0.62, BOX_SIZE * 0.32);
+    const angle = s * Math.PI / 2;
+    const x = Math.sin(angle) * (BOX_SIZE * 0.365);
+    const z = Math.cos(angle) * (BOX_SIZE * 0.365);
+    l.position.set(x, cargoBaseY + cargoH * 0.5, z);
+    l.rotation.y = angle;
+    g.add(l);
+  }
+
+  // Hazard chevrons under labels
+  if (hazard) {
+    const stripeTex = hazardStripeTex();
+    stripeTex.repeat.set(2, 1);
+    const stripeMat = new THREE.MeshLambertMaterial({ map: stripeTex });
+    for (let s = 0; s < 4; s++) {
+      const angle = s * Math.PI / 2;
+      const x = Math.sin(angle) * (BOX_SIZE * 0.366);
+      const z = Math.cos(angle) * (BOX_SIZE * 0.366);
+      const stripe = new THREE.Mesh(
+        new THREE.PlaneGeometry(BOX_SIZE * 0.65, 0.1),
+        stripeMat
+      );
+      stripe.position.set(x, cargoBaseY + cargoH - 0.05, z);
+      stripe.rotation.y = angle;
+      g.add(stripe);
+    }
+  }
+
+  // Click target
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 1.05, BOX_SIZE * 1.05, BOX_SIZE * 1.05),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.userData.type = 'box';
+  g.add(click);
+
+  return { group: g, body: click };
+}
+
+// SHAPE: Drum — for liquids / paint cans / oil drums
+function createDrum(itemLabel, mainColor, hazard) {
+  const g = new THREE.Group();
+  const halfBox = BOX_SIZE/2;
+
+  const drumMat = new THREE.MeshLambertMaterial({ color: mainColor });
+  const drum = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 0.5, BOX_SIZE * 0.95, 24),
+    drumMat
+  );
+  drum.position.y = -halfBox + (BOX_SIZE * 0.95)/2;
+  drum.castShadow = drum.receiveShadow = true;
+  g.add(drum);
+
+  // Top + bottom rims
+  const ringMat = new THREE.MeshLambertMaterial({ color: 0x444444 });
+  const ringTop = new THREE.Mesh(
+    new THREE.TorusGeometry(0.5, 0.04, 8, 24),
+    ringMat
+  );
+  ringTop.position.y = -halfBox + BOX_SIZE * 0.9;
+  ringTop.rotation.x = Math.PI/2;
+  g.add(ringTop);
+  const ringMid = ringTop.clone();
+  ringMid.position.y = -halfBox + BOX_SIZE * 0.5;
+  g.add(ringMid);
+  const ringBot = ringTop.clone();
+  ringBot.position.y = -halfBox + 0.05;
+  g.add(ringBot);
+
+  // Cap
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.14, 0.06, 12),
+    new THREE.MeshLambertMaterial({ color: 0x666666 })
+  );
+  cap.position.y = -halfBox + BOX_SIZE * 0.95 + 0.02;
+  g.add(cap);
+
+  // Labels around the drum (4 plane labels at 90° intervals)
+  for (let s = 0; s < 4; s++) {
+    const l = makeLabel(itemLabel, 0.7, 0.42);
+    const angle = s * Math.PI / 2;
+    const r = 0.51;
+    l.position.set(Math.sin(angle) * r, drum.position.y + 0.05, Math.cos(angle) * r);
+    l.rotation.y = angle;
+    g.add(l);
+  }
+
+  // Hazard band near top
+  if (hazard) {
+    const stripeTex = hazardStripeTex();
+    stripeTex.repeat.set(3, 1);
+    const stripeMat = new THREE.MeshLambertMaterial({ map: stripeTex, side: THREE.DoubleSide });
+    const stripe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.51, 0.51, 0.13, 24, 1, true),
+      stripeMat
+    );
+    stripe.position.y = -halfBox + BOX_SIZE * 0.78;
+    g.add(stripe);
+  }
+
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 1.05, BOX_SIZE * 1.05, BOX_SIZE * 1.05),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.userData.type = 'box';
+  g.add(click);
+
+  return { group: g, body: click };
+}
+
+// SHAPE: Long section — kerb, beam, barrier, fluoro tube, sign post
+function createLong(itemLabel, mainColor) {
+  const g = new THREE.Group();
+  const halfBox = BOX_SIZE/2;
+
+  const mainMat = new THREE.MeshLambertMaterial({ color: mainColor });
+  const pieceH = 0.26;
+  const pieceD = 0.26;
+
+  // Two stacked pieces
+  const piece1 = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 1.0, pieceH, pieceD),
+    mainMat
+  );
+  piece1.position.y = -halfBox + pieceH/2;
+  piece1.castShadow = piece1.receiveShadow = true;
+  g.add(piece1);
+
+  const piece2 = piece1.clone();
+  piece2.position.y = -halfBox + pieceH + pieceH/2 + 0.02;
+  piece2.position.z = pieceD * 0.2;
+  g.add(piece2);
+
+  const piece3 = piece1.clone();
+  piece3.position.y = -halfBox + pieceH + pieceH/2 + 0.02;
+  piece3.position.z = -pieceD * 0.2;
+  g.add(piece3);
+
+  // Bands holding them together
+  const bandMat = new THREE.MeshLambertMaterial({ color: 0x444 });
+  for (let i = -1; i <= 1; i += 2) {
+    const band = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, pieceH * 2.4, pieceD * 1.6),
+      bandMat
+    );
+    band.position.set(i * BOX_SIZE * 0.35, -halfBox + pieceH * 1.2, 0);
+    g.add(band);
+  }
+
+  // Label tag — flat on top
+  const l = makeLabel(itemLabel, BOX_SIZE * 0.85, BOX_SIZE * 0.22);
+  l.position.set(0, -halfBox + pieceH * 2.4 + 0.02, 0);
+  l.rotation.x = -Math.PI/2;
+  g.add(l);
+
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 1.1, BOX_SIZE * 0.7, BOX_SIZE * 0.75),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.position.y = -halfBox + pieceH * 1.2;
+  click.userData.type = 'box';
+  g.add(click);
+
+  return { group: g, body: click };
+}
+
+// SHAPE: Bundle of rebar — multiple cylinders bound together
+function createBundle(itemLabel, mainColor) {
+  const g = new THREE.Group();
+  const halfBox = BOX_SIZE/2;
+  const rodMat = new THREE.MeshLambertMaterial({ color: mainColor });
+
+  // Pyramidal stack of rods
+  const rodLen = BOX_SIZE * 1.0;
+  const rodR = 0.075;
+  const baseY = -halfBox + rodR + 0.05;
+  const rows = [
+    { y: baseY,            xs: [-3,-2,-1,0,1,2,3] },
+    { y: baseY + 0.14,     xs: [-2.5,-1.5,-0.5,0.5,1.5,2.5] },
+    { y: baseY + 0.28,     xs: [-2,-1,0,1,2] },
+    { y: baseY + 0.42,     xs: [-1.5,-0.5,0.5,1.5] },
+    { y: baseY + 0.56,     xs: [-1,0,1] },
+  ];
+  rows.forEach(row => {
+    row.xs.forEach(xi => {
+      const rod = new THREE.Mesh(
+        new THREE.CylinderGeometry(rodR, rodR, rodLen, 8),
+        rodMat
+      );
+      rod.position.set(0, row.y, xi * 0.155);
+      rod.rotation.z = Math.PI/2;
+      rod.castShadow = rod.receiveShadow = true;
+      g.add(rod);
+    });
+  });
+
+  // Tie wraps
+  const wireMat = new THREE.MeshLambertMaterial({ color: 0x222 });
+  for (let i = -1; i <= 1; i += 2) {
+    const wire = new THREE.Mesh(
+      new THREE.TorusGeometry(0.4, 0.025, 6, 18),
+      wireMat
+    );
+    wire.position.set(i * BOX_SIZE * 0.28, baseY + 0.28, 0);
+    wire.rotation.y = Math.PI/2;
+    g.add(wire);
+  }
+
+  // Label tag flat on top
+  const l = makeLabel(itemLabel, BOX_SIZE * 0.7, BOX_SIZE * 0.22);
+  l.position.set(0, baseY + 0.62 + 0.02, 0);
+  l.rotation.x = -Math.PI/2;
+  g.add(l);
+
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE * 1.1, BOX_SIZE * 0.95, BOX_SIZE * 0.85),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.position.y = -halfBox + 0.4;
+  click.userData.type = 'box';
+  g.add(click);
+
+  return { group: g, body: click };
+}
+
+// SHAPE: Single traffic cone
+function createCone(itemLabel, mainColor) {
+  const g = new THREE.Group();
+  const halfBox = BOX_SIZE/2;
+
+  // Base
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.08, 0.85),
+    new THREE.MeshLambertMaterial({ color: 0x2c3e50 })
+  );
+  base.position.y = -halfBox + 0.04;
+  base.castShadow = base.receiveShadow = true;
+  g.add(base);
+
+  // Cone body
+  const coneH = BOX_SIZE * 0.85;
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.4, coneH, 14),
+    new THREE.MeshLambertMaterial({ color: mainColor })
+  );
+  cone.position.y = -halfBox + 0.08 + coneH/2;
+  cone.castShadow = cone.receiveShadow = true;
+  g.add(cone);
+
+  // Reflective bands
+  for (let i = 0; i < 2; i++) {
+    const ringR = 0.34 - i * 0.08;
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(ringR, ringR + 0.01, 0.08, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    band.position.y = -halfBox + 0.32 + i * 0.32;
+    g.add(band);
+  }
+
+  // Label tag — small flat plane next to the cone
+  const l = makeLabel(itemLabel, BOX_SIZE * 0.55, BOX_SIZE * 0.2);
+  l.position.set(0, halfBox - 0.02, 0);
+  l.rotation.x = -Math.PI/2;
+  g.add(l);
+
+  const click = new THREE.Mesh(
+    new THREE.BoxGeometry(BOX_SIZE, BOX_SIZE, BOX_SIZE),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  click.userData.type = 'box';
+  g.add(click);
+
+  return { group: g, body: click };
+}
+
+// ---- BOXES (the items being sorted — dispatcher) ----
+const boxes = [];
+
+function createBox(catKey, itemLabel) {
+  const cat = CATEGORIES[catKey];
+  const shape = ITEM_SHAPES[itemLabel] || 'pallet';
+  const mainColor = ITEM_COLORS[itemLabel] || cat.color;
+  const hazard = !!ITEM_HAZARD[itemLabel];
+
+  let made;
+  switch(shape) {
+    case 'bag':    made = createBag(itemLabel, mainColor, hazard); break;
+    case 'drum':   made = createDrum(itemLabel, mainColor, hazard); break;
+    case 'long':   made = createLong(itemLabel, mainColor); break;
+    case 'bundle': made = createBundle(itemLabel, mainColor); break;
+    case 'cone':   made = createCone(itemLabel, mainColor); break;
+    case 'pallet':
+    default:       made = createPallet(itemLabel, mainColor, hazard); break;
+  }
+
   const wrapper = {
-    group: g,
-    body,
+    group: made.group,
+    body: made.body,
     category: catKey,
     label: itemLabel,
     pickedUp: false,
-    dropping: true,        // animates from sky on spawn
+    dropping: true,
   };
-  body.userData.boxRef = wrapper;
+  made.body.userData.boxRef = wrapper;
   return wrapper;
 }
 
@@ -984,7 +1868,7 @@ function trySpawnBox() {
     for (const b of boxes) {
       if (b.pickedUp) continue;
       const dx = b.group.position.x - x, dz = b.group.position.z - z;
-      if (dx*dx + dz*dz < 4.2) { ok = false; break; }
+      if (dx*dx + dz*dz < 6.0) { ok = false; break; }
     }
     const fdx = forklift.group.position.x - x, fdz = forklift.group.position.z - z;
     if (fdx*fdx + fdz*fdz < 4) ok = false;
@@ -1219,7 +2103,7 @@ function updateForklift(dt) {
       if (b && e) {
         b.group.position.set(
           THREE.MathUtils.lerp(e.x, 0,    u),
-          THREE.MathUtils.lerp(e.y, 0.89, u),
+          THREE.MathUtils.lerp(e.y, 1.03, u),
           THREE.MathUtils.lerp(e.z, 1.78, u)
         );
       }
@@ -1227,10 +2111,10 @@ function updateForklift(dt) {
       // LIFT: forks rise from 0 to 0.55, box rides locked to forks
       const u = (forklift.animT - ENGAGE_T) / LIFT_T;
       forklift.forksGroup.position.y = u * 0.55;
-      if (forklift.carrying) forklift.carrying.group.position.set(0, 0.89, 1.78);
+      if (forklift.carrying) forklift.carrying.group.position.set(0, 1.03, 1.78);
     } else {
       forklift.forksGroup.position.y = 0.55;
-      if (forklift.carrying) forklift.carrying.group.position.set(0, 0.89, 1.78);
+      if (forklift.carrying) forklift.carrying.group.position.set(0, 1.03, 1.78);
       forklift.engageStart = null;
       forklift.pickTarget = null;
       forklift.state = 'IDLE';
@@ -1248,7 +2132,7 @@ function updateForklift(dt) {
       // RAISE_HIGH: forks lift from 0.55 to HIGH_Y, box rides above the skip wall
       const u = forklift.animT / RAISE_T;
       forklift.forksGroup.position.y = 0.55 + u * (HIGH_Y - 0.55);
-      if (forklift.carrying) forklift.carrying.group.position.set(0, 0.89, 1.78);
+      if (forklift.carrying) forklift.carrying.group.position.set(0, 1.03, 1.78);
     } else if (forklift.animT < RAISE_T + HOLD_T) {
       // brief pause at the top before tipping the load
       forklift.forksGroup.position.y = HIGH_Y;
@@ -1288,6 +2172,7 @@ function updateForklift(dt) {
           if (streak >= 3) flashHud(streakEl, 'good');
           showFlash('SORTED', `${b.label} → ${CATEGORIES[skip.category].label}`, '#4ADE80');
           soundCorrect();
+          flashPatrolLights(0x00ff44, 1.3);
         } else {
           wrong++;
           streak = 0;
@@ -1295,6 +2180,7 @@ function updateForklift(dt) {
           flashHud(scoreEl, 'bad');
           showFlash('WRONG SKIP', `${b.label} belongs in ${CATEGORIES[b.category].label}`, '#FF3B30');
           soundWrong();
+          flashPatrolLights(0xff2020, 1.3);
         }
         updateHUD();
       }
@@ -1484,9 +2370,9 @@ const NAME_POOL = [
   ['B', 'Foster'], ['E', 'Walsh'], ['G', 'Reid'], ['H', 'Begum'],
 ];
 const COMPANY_POOL = [
-  'Mace', 'Skanska', 'Sir Robert McAlpine', 'Galliford Try',
-  'Wates', 'Vinci', 'Morgan Sindall', 'Willmott Dixon',
-  'Kier', 'Balfour Beatty', "Laing O'Rourke", 'BAM', 'ISG', 'Costain',
+  'Kier', 'Balfour Beatty', 'Costain', 'Galliford Try',
+  'Skanska', 'Vinci', 'BAM Nuttall', 'Morgan Sindall',
+  'Volker', 'AECOM', "Laing O'Rourke", 'WSP', 'Mott MacDonald', 'Atkins',
 ];
 // Realistic top crate-counts for a 60-second shift
 const BASE_SCORES = [29, 26, 23, 21, 18, 16, 14];
@@ -1656,10 +2542,12 @@ function animate() {
     updateForklift(dt);
     updateBoxes(dt);
     updateTapMarkers(dt);
+    updatePatrolLights(dt);
     updateHUD();
   } else {
     updateBoxes(dt);
     updateTapMarkers(dt);
+    updatePatrolLights(dt);
   }
 
   renderer.render(scene, camera);
